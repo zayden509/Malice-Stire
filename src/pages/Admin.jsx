@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, Check, Eye, EyeOff, Image as ImageIcon, ImagePlus, Lock, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, Check, Eye, EyeOff, Image as ImageIcon, ImagePlus, Lock, Pencil, Plus, RotateCcw, Shield, Trash2, X } from "lucide-react";
 import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
 import { compressImage } from "../lib/image.js";
 import { ago, money } from "../lib/format.js";
 import { LOGIN_TYPES, RANKS, isReservationOver } from "../lib/shared.js";
+import { DEFAULT_BANNERS, MAX_BANNERS } from "../lib/banners.js";
 import { Cover, Modal, PageLoader, Spinner, StatusBadge, useApp } from "../components/ui.jsx";
 
 /* ---------------- Prèv peman ---------------- */
@@ -444,6 +445,89 @@ function AccountsTab({ accounts }) {
 
 /* ---------------- Mwayen peman ---------------- */
 
+/* ---------------- Bànyè (afich paj akèy la) ---------------- */
+
+function BannersTab() {
+  const { toast } = useApp();
+  const [saved] = useWatch((cb) => api.watchBanners(cb), []);
+  const [list, setList] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const usingDefaults = !saved || saved.length === 0;
+  const items = list ?? (usingDefaults ? DEFAULT_BANNERS : saved);
+  const dirty = list !== null;
+
+  const move = (k, dir) => {
+    const next = [...items];
+    [next[k], next[k + dir]] = [next[k + dir], next[k]];
+    setList(next);
+  };
+  const add = async (e) => {
+    const files = [...e.target.files].slice(0, MAX_BANNERS - items.length);
+    e.target.value = "";
+    try {
+      const imgs = await Promise.all(files.map((f) => compressImage(f, 720)));
+      setList([...items, ...imgs.map((image, i) => ({ id: `b${Date.now()}${i}`, image }))]);
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  };
+  const save = async (next) => {
+    setBusy(true);
+    try {
+      await api.saveBanners(next);
+      setList(null);
+      toast(next.length ? "Bànyè yo anrejistre. Yo parèt sou paj akèy la." : "Afich orijinal yo retounen.");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (saved === undefined) return <PageLoader />;
+  return (
+    <div>
+      <p className="mb-4 text-sm text-white/55">
+        Afich sa yo vire nan gwo bànyè paj akèy la, nan lòd sa a. Sèvi ak imaj vètikal (4:5, egz: 1080 × 1350). Maksimòm {MAX_BANNERS}.
+      </p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {items.map((b, k) => (
+          <div key={b.id} className="card overflow-hidden">
+            <img src={b.image} alt={`Afich ${k + 1}`} className="aspect-[4/5] w-full object-cover" />
+            <div className="flex items-center justify-between gap-1 p-2">
+              <span className="text-xs font-bold text-white/50">#{k + 1}</span>
+              <div className="flex gap-1">
+                <button disabled={k === 0} onClick={() => move(k, -1)} className="btn-ghost !p-1.5" aria-label="Monte l"><ArrowUp size={14} /></button>
+                <button disabled={k === items.length - 1} onClick={() => move(k, 1)} className="btn-ghost !p-1.5" aria-label="Desann li"><ArrowDown size={14} /></button>
+                <button onClick={() => setList(items.filter((_, j) => j !== k))} className="btn-danger !p-1.5" aria-label="Retire afich la"><Trash2 size={14} /></button>
+              </div>
+            </div>
+          </div>
+        ))}
+        {items.length < MAX_BANNERS && (
+          <label className="flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 text-sm text-white/55 hover:border-brand hover:text-white">
+            <ImagePlus size={26} /> Ajoute afich
+            <input type="file" accept="image/*" multiple className="hidden" onChange={add} />
+          </label>
+        )}
+      </div>
+      <div className="mt-5 flex flex-wrap justify-between gap-2">
+        {!usingDefaults ? (
+          <button onClick={() => save([])} disabled={busy} className="btn-ghost text-xs">
+            <RotateCcw size={14} /> Remete afich orijinal yo
+          </button>
+        ) : <span />}
+        <div className="flex gap-2">
+          {dirty && <button onClick={() => setList(null)} className="btn-ghost">Anile</button>}
+          <button onClick={() => save(items)} disabled={busy || !dirty || items.length === 0} className="btn-primary">
+            {busy && <Spinner />} Anrejistre
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PaymentsTab({ payments }) {
   const { toast } = useApp();
   const [list, setList] = useState(payments);
@@ -591,6 +675,7 @@ export default function Admin() {
     ["orders", `Kòmand${pending ? ` (${pending})` : ""}`],
     ["deposits", `Depo${pendingDeposits ? ` (${pendingDeposits})` : ""}`],
     ["accounts", "Kont yo"],
+    ["banners", "Bànyè"],
     ["payments", "Peman"],
   ];
 
@@ -624,6 +709,7 @@ export default function Admin() {
       {tab === "orders" && <OrdersTab orders={orders} accounts={accounts} />}
       {tab === "deposits" && <DepositsTab deposits={deposits} />}
       {tab === "accounts" && <AccountsTab accounts={accounts} />}
+      {tab === "banners" && <BannersTab />}
       {tab === "payments" && <PaymentsTab key={JSON.stringify(payments)} payments={payments} />}
     </div>
   );

@@ -1,6 +1,7 @@
 // VÈSYON APÈSI: sit la mache san Firebase, ak kont egzanp. Tout done yo sere nan navigatè a
 // (localStorage), kidonk yo pa pataje ak lòt moun. Admin: admin@malice.store / admin123.
 // Menm fonksyon ak firebase.js (npm run build:preview).
+import { cleanBanners } from "../lib/banners.js";
 import {
   UserError, STATUS, DEFAULT_PAYMENTS, cleanAccount, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
   isBuyable, refKeyFor, sortNewest,
@@ -172,6 +173,14 @@ export async function signOut() {
 export const watchListedAccounts = (cb) => watch(() => sortNewest(state.accounts.filter((a) => isBuyable(a))), cb);
 export const watchAccount = (id, cb) => watch(() => account(id) || null, cb);
 export const watchPayments = (cb) => watch(() => state.payments, cb);
+export const watchBanners = (cb) => watch(() => state.banners ?? null, cb);
+
+export async function saveBanners(items) {
+  await delay();
+  requireAdmin();
+  state.banners = cleanBanners(items);
+  save();
+}
 
 /* ---------------- Acha ---------------- */
 

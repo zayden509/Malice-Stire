@@ -9,6 +9,7 @@ import {
   runTransaction, writeBatch, serverTimestamp, increment, Timestamp,
 } from "firebase/firestore";
 import { FIREBASE_CONFIG } from "../config.js";
+import { cleanBanners } from "../lib/banners.js";
 import {
   UserError, STATUS, DEFAULT_PAYMENTS, cleanAccount, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
   isBuyable, refKeyFor, sortNewest,
@@ -139,6 +140,18 @@ export function watchListedAccounts(cb, onError) {
 }
 
 export const watchAccount = (id, cb, onError) => watchDoc(doc(db, "accounts", id), cb, onError);
+
+// Afich bànyè yo: null si admin nan poko chanje yo (sit la montre afich pa defo yo)
+export function watchBanners(cb) {
+  return onSnapshot(
+    doc(db, "config", "banners"),
+    (s) => cb(s.exists() ? s.data().items || [] : null),
+    () => cb(null),
+  );
+}
+
+export const saveBanners = (items) =>
+  wrap(() => setDoc(doc(db, "config", "banners"), { items: cleanBanners(items), updatedAt: serverTimestamp() }));
 
 export function watchPayments(cb) {
   return onSnapshot(
