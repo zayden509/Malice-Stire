@@ -14,10 +14,10 @@ export const WHATSAPP_NUMBER = "";
 // Si apiKey vid, sit la mache an MÒD DEMO: tout bagay sere nan navigatè a sèlman,
 // pou w ka wè kijan sit la ye anvan w konfigire Firebase.
 export const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
+  apiKey: "AIzaSyDlW1yQK4zad2bX9vIOW6zR9HK5FwDQll0",
+  authDomain: "malice-store-46cec.firebaseapp.com",
+  projectId: "malice-store-46cec",
+  storageBucket: "malice-store-46cec.firebasestorage.app",
+  messagingSenderId: "994161095563",
+  appId: "1:994161095563:web:fd15a43ec2d6b29d2d358e",
 };
