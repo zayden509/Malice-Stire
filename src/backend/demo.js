@@ -2,6 +2,8 @@
 // (localStorage), kidonk yo pa pataje ak lòt moun. Admin: admin@malice.store / admin123.
 // Menm fonksyon ak firebase.js (npm run build:preview).
 import { cleanBanners } from "../lib/banners.js";
+import heroicCover from "../assets/demo/heroic75-cover.jpg";
+import heroicProfile from "../assets/demo/heroic75-pwofil.jpg";
 import {
   UserError, STATUS, DEFAULT_PAYMENTS, cleanAccount, cleanPhotos, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
   isBuyable, refKeyFor, sortNewest,
@@ -12,7 +14,7 @@ window.confirm = () => true;
 window.prompt = (_message, fallback = "") => fallback;
 
 export const DEMO_ADMIN = "admin@malice.store";
-const KEY = "malice-preview-v3";
+const KEY = "malice-preview-v4";
 const TAKEN = "Yon lòt moun fenk rezève kont sa a. Chwazi yon lòt kont.";
 const EXPIRED = "Tan rezèvasyon an fini e yon lòt moun pran kont lan. Chwazi yon lòt kont.";
 const USED_REF = "ID tranzaksyon sa a deja itilize. Tcheke l epi eseye ankò.";
@@ -61,9 +63,25 @@ function seed() {
     reservedAt: null,
     createdAt: now - i * 3600_000,
   }));
+  // Kont egzanp ak vrè foto: kouvèti Malice + ekran pwofil la
+  const heroic = {
+    ...cleanAccount({
+      title: "Heroic Nv.75 · Skin Cyber Ninja", level: 75, rank: "Heroic", diamonds: 6, region: "Ameriken", loginType: "Facebook",
+      skins: "Skin Cyber Ninja, Emblèm Heroic 128, 14 339 like", price: 15600, oldPrice: 17000, featured: true, hot: true,
+    }),
+    description: "Kont Nv.75, rang Heroic. Foto 1: kouvèti Malice Store. Foto 2: ekran pwofil la nan jwèt la.",
+    id: "heroic75", status: STATUS.available, reservedBy: null, orderId: null, reservedAt: null, createdAt: now + 1000,
+    images: [heroicCover], photoCount: 2,
+  };
+  accounts.unshift(heroic);
+
   // 3 premye kont yo gen anpil foto pou montre "Wè tout"
   const photos = {};
-  accounts.slice(0, 3).forEach((a, i) => {
+  photos.heroic75 = [
+    { id: "h1", image: heroicCover, order: 0 },
+    { id: "h2", image: heroicProfile, order: 1 },
+  ];
+  accounts.slice(1, 4).forEach((a, i) => {
     const count = [12, 9, 7][i];
     photos[a.id] = Array.from({ length: count }, (_, k) => ({ id: `${a.id}p${k}`, image: demoPhoto(k, (i * 110 + k * 25) % 360), order: k }));
     a.images = [photos[a.id][0].image];
