@@ -43,7 +43,23 @@ body { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antial
   animation: sparkle 3s ease-in-out infinite;
 }
 
+@keyframes hero-spin { to { transform: rotate(360deg) } }
+@keyframes poster-zoom { from { transform: scale(1) } to { transform: scale(1.07) } }
+@keyframes poster-float-side { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(8px) } }
+@keyframes hero-drift { 0%, 100% { transform: scale(1.25) translate(0, 0) } 50% { transform: scale(1.35) translate(-3%, 2%) } }
+@keyframes ember {
+  0% { transform: translateY(0) translateX(0); opacity: 0 }
+  10% { opacity: 1 }
+  100% { transform: translateY(-460px) translateX(30px); opacity: 0 }
+}
+
+.hero-ring { background: conic-gradient(from 0deg, transparent 0 15%, #ef233c 25%, transparent 35% 60%, #7b4dff 72%, transparent 82%); animation: hero-spin 7s linear infinite; }
+.poster-zoom { animation: poster-zoom 4s ease-out forwards; }
+.poster-float-side { animation: poster-float-side 5s ease-in-out infinite; }
+.hero-drift { animation: hero-drift 14s ease-in-out infinite; }
+.ember { background: #ff6b3d; box-shadow: 0 0 8px 2px rgba(255, 80, 40, .8); animation: ember linear infinite; opacity: 0; }
+
 @media (prefers-reduced-motion: reduce) {
-  .poster-float, .poster-shine::before, .hero-sparkles { animation: none; }
+  .poster-float, .poster-shine::before, .hero-sparkles, .hero-ring, .poster-zoom, .poster-float-side, .hero-drift, .ember { animation: none; }
   .poster { transition: none !important; }
 }

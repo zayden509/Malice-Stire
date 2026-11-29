@@ -7,7 +7,15 @@ import { DEFAULT_BANNERS } from "../lib/banners.js";
 import { LOGO_URL } from "../config.js";
 import { Modal } from "./ui.jsx";
 
-const AUTOPLAY_MS = 5000;
+const AUTOPLAY_MS = 4000;
+
+// Ti etensèl dife ki monte nan fon bànyè a (pozisyon fiks pou yo pa chanje chak fwa)
+const EMBERS = Array.from({ length: 18 }, (_, i) => ({
+  left: `${(i * 53) % 100}%`,
+  delay: `${((i * 7) % 18) / 3}s`,
+  duration: `${5 + ((i * 3) % 5)}s`,
+  size: 2 + (i % 3),
+}));
 
 // Pozisyon yon afich parapò ak sa ki aktif la: -1 = agòch, 0 = aktif, 1 = adwat…
 function offsetOf(k, active, n) {
@@ -90,10 +98,13 @@ export default function PosterHero() {
   return (
     <section className="mx-auto max-w-6xl px-4 pt-5" aria-roledescription="carousel" aria-label="Pwomosyon Malice Store">
       <div
-        className="relative overflow-hidden rounded-3xl border border-red-500/25 bg-[#07050a]"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
+        className="relative isolate overflow-hidden rounded-3xl bg-[#07050a]"
+        onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setPaused(false)}
       >
+        {/* Kontou limyè k ap vire */}
+        <div className="hero-ring pointer-events-none absolute inset-[-60%]" />
+        <div className="pointer-events-none absolute inset-[1.5px] rounded-[calc(1.5rem-1.5px)] bg-[#07050a]" />
         {/* Fon: afich aktif la flou, ak limyè wouj ak vyolèt */}
         {items.map((b, k) => (
           <img
@@ -101,15 +112,24 @@ export default function PosterHero() {
             src={b.image}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-3xl transition-opacity duration-1000"
+            className="hero-drift pointer-events-none absolute inset-[1.5px] h-[calc(100%-3px)] w-[calc(100%-3px)] rounded-[calc(1.5rem-1.5px)] object-cover blur-3xl transition-opacity duration-1000"
             style={{ opacity: k === active ? 0.55 : 0 }}
           />
         ))}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_80%_at_20%_50%,rgba(7,5,10,.92),transparent_75%),radial-gradient(50%_60%_at_90%_10%,rgba(220,20,40,.35),transparent_70%),radial-gradient(50%_60%_at_0%_100%,rgba(123,77,255,.3),transparent_70%)]" />
+        <div className="pointer-events-none absolute inset-[1.5px] rounded-[calc(1.5rem-1.5px)] bg-[radial-gradient(70%_80%_at_20%_50%,rgba(7,5,10,.92),transparent_75%),radial-gradient(50%_60%_at_90%_10%,rgba(220,20,40,.35),transparent_70%),radial-gradient(50%_60%_at_0%_100%,rgba(123,77,255,.3),transparent_70%)]" />
         <div className="hero-sparkles pointer-events-none absolute inset-0" />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl" aria-hidden="true">
+          {EMBERS.map((e, i) => (
+            <span
+              key={i}
+              className="ember absolute bottom-0 rounded-full"
+              style={{ left: e.left, width: e.size, height: e.size, animationDelay: e.delay, animationDuration: e.duration }}
+            />
+          ))}
+        </div>
 
-        <div className="relative grid items-center gap-2 p-4 sm:grid-cols-[1fr_1.15fr] sm:p-8">
-          <Brand className="hidden sm:block" />
+        <div className="relative grid items-center gap-2 p-4 sm:p-8 lg:grid-cols-[1fr_1.15fr]">
+          <Brand className="hidden lg:block" />
 
           {/* Sèn afich yo */}
           <div
@@ -131,13 +151,18 @@ export default function PosterHero() {
                   className="poster absolute left-1/2 top-1/2 w-[236px] transition-all duration-700 ease-[cubic-bezier(.2,.8,.2,1)] sm:w-[300px]"
                   style={posterStyle(d)}
                 >
-                  <div className={isActive ? "poster-float" : ""}>
+                  <div className={isActive ? "poster-float" : "poster-float-side"}>
                     <div
                       className={`relative aspect-[4/5] overflow-hidden rounded-2xl ring-1 ring-white/15 ${
                         isActive ? "shadow-[0_30px_80px_-20px_rgba(239,35,60,.75),0_0_0_2px_rgba(239,35,60,.5)]" : "shadow-2xl"
                       }`}
                     >
-                      <img src={b.image} alt={`Afich Malice Store ${k + 1}`} draggable="false" className="h-full w-full object-cover" />
+                      <img
+                        src={b.image}
+                        alt={`Afich Malice Store ${k + 1}`}
+                        draggable="false"
+                        className={`h-full w-full object-cover ${isActive ? "poster-zoom" : ""}`}
+                      />
                       {isActive && <span className="poster-shine pointer-events-none absolute inset-0" />}
                       {isActive && (
                         <span className="absolute bottom-2 right-2 rounded-lg bg-black/60 p-1.5 text-white/90 backdrop-blur">
@@ -178,7 +203,7 @@ export default function PosterHero() {
 
           {/* Pwen yo: sa ki aktif la ranpli pandan l ap tann pwochen afich la */}
           {n > 1 && (
-            <div className="flex justify-center gap-2 sm:col-start-2">
+            <div className="flex justify-center gap-2 lg:col-start-2">
               {items.map((b, k) => (
                 <button
                   key={b.id}
@@ -198,8 +223,8 @@ export default function PosterHero() {
             </div>
           )}
 
-          {/* Sou telefòn: logo ak bouton an anba afich yo */}
-          <div className="mt-3 flex items-center justify-between gap-3 sm:hidden">
+          {/* Sou telefòn ak tablèt: logo ak bouton an anba afich yo */}
+          <div className="mt-3 flex items-center justify-between gap-3 lg:hidden">
             <div className="flex items-center gap-2.5">
               <img src={LOGO_URL} alt="" className="h-10 w-10 rounded-full ring-2 ring-red-500/70" />
               <div className="text-sm font-black leading-tight">
