@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowLeft, Crown, Gem, Globe, KeyRound, Lock, ShieldCheck, Shirt, Trophy } from "lucide-react";
+import { ArrowLeft, Crown, Expand, Gem, Globe, Images, KeyRound, Lock, ShieldCheck, Shirt, Trophy } from "lucide-react";
+import { Lightbox, PhotoGrid, useGallery } from "../components/Gallery.jsx";
 import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
 import { linkProps, navigate } from "../lib/router.js";
@@ -25,6 +26,8 @@ export default function AccountPage({ id }) {
   const { user, openAuth, toast } = useApp();
   const [img, setImg] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [photos] = useWatch((cb, onErr) => api.watchAccountPhotos(id, cb, onErr), [id]);
+  const gallery = useGallery();
 
   if (error) return <div className="py-20 text-center text-hot">{error.message}</div>;
   if (account === undefined) return <PageLoader />;
@@ -32,7 +35,10 @@ export default function AccountPage({ id }) {
 
   const available = isBuyable(account);
   const mine = account.status === "reserved" && account.reservedBy === user?.uid && !available;
-  const images = account.images || [];
+  // Tout foto yo; kont ki te kreye anvan "Wè tout" la gen foto yo nan account.images
+  const images = photos?.length ? photos.map((p) => p.image) : account.images || [];
+  const shown = images.slice(0, 5);
+  const extra = images.length - shown.length;
   const blocked = { sold: "Vandi", pending: "Vandi", reserved: "Rezève" }[account.status];
 
   // Etap 1: kont lan rezève pou kliyan an, epi li ale peye
@@ -61,7 +67,12 @@ export default function AccountPage({ id }) {
         <div>
           <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10">
             {images.length ? (
-              <img src={images[img]} alt={account.title} className="h-full w-full object-cover" />
+              <button onClick={() => gallery.setViewer(img)} className="group block h-full w-full" aria-label="Wè foto a an gran">
+                <img src={images[img]} alt={account.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]" />
+                <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-lg bg-black/65 px-2.5 py-1.5 text-xs font-bold backdrop-blur">
+                  <Expand size={14} /> {img + 1}/{images.length}
+                </span>
+              </button>
             ) : (
               <Cover account={account} big />
             )}
@@ -72,18 +83,40 @@ export default function AccountPage({ id }) {
             )}
           </div>
           {images.length > 1 && (
-            <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
-              {images.map((src, k) => (
-                <button
-                  key={k}
-                  onClick={() => setImg(k)}
-                  className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 ${k === img ? "border-brand" : "border-transparent opacity-60"}`}
-                  aria-label={`Foto ${k + 1}`}
-                >
-                  <img src={src} alt="" className="h-full w-full object-cover" />
-                </button>
-              ))}
+            <div className="mt-3 grid grid-cols-5 gap-2">
+              {shown.map((src, k) => {
+                const last = k === shown.length - 1 && extra > 0;
+                return (
+                  <button
+                    key={k}
+                    onClick={() => (last ? gallery.setGrid(true) : setImg(k))}
+                    className={`relative aspect-[4/3] overflow-hidden rounded-lg border-2 ${k === img && !last ? "border-red-500" : "border-transparent"}`}
+                    aria-label={last ? `Wè tout ${images.length} foto yo` : `Foto ${k + 1}`}
+                  >
+                    <img src={src} alt="" className={`h-full w-full object-cover ${k === img || last ? "" : "opacity-60"}`} />
+                    {last && (
+                      <span className="absolute inset-0 flex flex-col items-center justify-center bg-black/65 text-sm font-black">
+                        +{extra + 1}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
+          )}
+          {images.length > 0 && (
+            <button
+              onClick={() => gallery.setGrid(true)}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 py-3 text-sm font-bold text-red-300 transition hover:bg-red-500/20"
+            >
+              <Images size={18} /> Wè tout foto kont lan ({images.length})
+            </button>
+          )}
+          {gallery.grid && (
+            <PhotoGrid photos={images} title={account.title} onClose={() => gallery.setGrid(false)} onOpen={(k) => gallery.setViewer(k)} />
+          )}
+          {gallery.viewer !== null && (
+            <Lightbox photos={images} index={gallery.viewer} onIndex={gallery.setViewer} onClose={() => gallery.setViewer(null)} />
           )}
           {account.description && (
             <div className="card mt-5 p-5">

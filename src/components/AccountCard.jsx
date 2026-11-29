@@ -1,4 +1,4 @@
-import { Crown, Gem } from "lucide-react";
+import { Crown, Gem, Images } from "lucide-react";
 import { Cover } from "./ui.jsx";
 import { discount, money } from "../lib/format.js";
 import { linkProps } from "../lib/router.js";
@@ -28,6 +28,11 @@ export default function AccountCard({ account, wide }) {
           <span className="chip bg-black/70 text-white backdrop-blur">LV {account.level}</span>
           {account.hot && <span className="chip bg-hot text-white">HOT</span>}
         </div>
+        {account.photoCount > 1 && (
+          <span className="chip absolute right-2 top-2 bg-black/70 text-white backdrop-blur">
+            <Images size={11} /> {account.photoCount}
+          </span>
+        )}
       </div>
       <div className="p-3">
         <h3 className="line-clamp-1 text-sm font-semibold">{account.title}</h3>

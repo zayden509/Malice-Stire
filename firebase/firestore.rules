@@ -126,6 +126,12 @@ service cloud.firestore {
       }
     }
 
+    // Tout foto yon kont (bouton "Wè tout" la): tout moun ka wè yo, admin sèlman ka chanje yo
+    match /accountPhotos/{accountId}/photos/{photoId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Imel ak modpas kont yo: admin sèlman
     match /accountSecrets/{accountId} {
       allow read, write: if isAdmin();

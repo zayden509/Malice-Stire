@@ -5,13 +5,13 @@ import {
   updateProfile, sendPasswordResetEmail, signOut as fbSignOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
 } from "firebase/auth";
 import {
-  getFirestore, connectFirestoreEmulator, doc, collection, query, where, onSnapshot, getDoc, setDoc,
+  getFirestore, connectFirestoreEmulator, doc, collection, query, where, orderBy, onSnapshot, getDoc, getDocs, setDoc,
   runTransaction, writeBatch, serverTimestamp, increment, Timestamp,
 } from "firebase/firestore";
 import { FIREBASE_CONFIG } from "../config.js";
 import { cleanBanners } from "../lib/banners.js";
 import {
-  UserError, STATUS, DEFAULT_PAYMENTS, cleanAccount, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
+  UserError, STATUS, DEFAULT_PAYMENTS, cleanAccount, cleanPhotos, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
   isBuyable, refKeyFor, sortNewest,
 } from "../lib/shared.js";
 
@@ -140,6 +140,17 @@ export function watchListedAccounts(cb, onError) {
 }
 
 export const watchAccount = (id, cb, onError) => watchDoc(doc(db, "accounts", id), cb, onError);
+
+// Tout foto yon kont, nan lòd admin nan te mete yo
+const photosOf = (accountId) => collection(db, "accountPhotos", accountId, "photos");
+const photoList = (snap) => snap.docs.map((d) => ({ id: d.id, image: d.data().image, order: d.data().order }));
+
+export function watchAccountPhotos(accountId, cb, onError) {
+  return onSnapshot(query(photosOf(accountId), orderBy("order")), (s) => cb(photoList(s)), (e) => onError?.(friendly(e)));
+}
+
+export const getAccountPhotos = (accountId) =>
+  wrap(async () => photoList(await getDocs(query(photosOf(accountId), orderBy("order")))));
 
 // Afich bànyè yo: null si admin nan poko chanje yo (sit la montre afich pa defo yo)
 export function watchBanners(cb) {
@@ -341,21 +352,27 @@ export const getSecret = (accountId) =>
     return s.exists() ? s.data() : { login: "", password: "", notes: "" };
   });
 
-export const saveAccount = ({ id, data, secret }) =>
+export const saveAccount = ({ id, data, secret, photos }) =>
   wrap(async () => {
-    const pub = cleanAccount(data);
+    const list = cleanPhotos(photos);
+    const pub = cleanAccount({ ...data, images: list.slice(0, 1).map((p) => p.image), photoCount: list.length });
     const sec = cleanSecret(secret);
+    const accRef = id ? doc(db, "accounts", id) : doc(collection(db, "accounts"));
+    const before = id ? await getAccountPhotos(id) : [];
+    const old = new Map(before.map((p) => [p.id, p]));
+
     const batch = writeBatch(db);
-    if (id) {
-      batch.update(doc(db, "accounts", id), { ...pub, updatedAt: serverTimestamp() });
-      batch.set(doc(db, "accountSecrets", id), sec);
-    } else {
-      const ref = doc(collection(db, "accounts"));
-      batch.set(ref, {
-        ...pub, status: STATUS.available, reservedBy: null, orderId: null, reservedAt: null, createdAt: serverTimestamp(),
-      });
-      batch.set(doc(db, "accountSecrets", ref.id), sec);
-    }
+    if (id) batch.update(accRef, { ...pub, updatedAt: serverTimestamp() });
+    else batch.set(accRef, { ...pub, status: STATUS.available, reservedBy: null, orderId: null, reservedAt: null, createdAt: serverTimestamp() });
+    batch.set(doc(db, "accountSecrets", accRef.id), sec);
+    // Voye sèlman foto ki nouvo oswa ki chanje plas
+    list.forEach((p, order) => {
+      const prev = old.get(p.id);
+      if (!prev || prev.image !== p.image) batch.set(doc(photosOf(accRef.id), p.id), { image: p.image, order });
+      else if (prev.order !== order) batch.update(doc(photosOf(accRef.id), p.id), { order });
+      old.delete(p.id);
+    });
+    old.forEach((p) => batch.delete(doc(photosOf(accRef.id), p.id)));
     await batch.commit();
   });
 
@@ -365,9 +382,11 @@ export const deleteAccount = (id) =>
     if (snap.exists() && snap.data().status === STATUS.pending) {
       throw new UserError("Kont sa a gen yon kòmand ki peye. Valide oswa rejte kòmand lan anvan.");
     }
+    const photos = await getAccountPhotos(id);
     const batch = writeBatch(db);
     batch.delete(doc(db, "accounts", id));
     batch.delete(doc(db, "accountSecrets", id));
+    photos.forEach((p) => batch.delete(doc(photosOf(id), p.id)));
     await batch.commit();
   });
 

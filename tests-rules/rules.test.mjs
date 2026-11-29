@@ -190,3 +190,10 @@ test("kliyan pa ka modifye mwayen peman yo", async () => {
   await assertFails(setDoc(doc(user("jan"), "config/payments"), { methods: [] }));
   await assertSucceeds(setDoc(doc(user("boss"), "config/payments"), { methods: [] }));
 });
+
+test("tout moun ka wè foto kont yo, men se admin sèlman ki ka chanje yo", async () => {
+  await assertSucceeds(setDoc(doc(user("boss"), "accountPhotos/a1/photos/p1"), { image: "data:x", order: 0 }));
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), "accountPhotos/a1/photos/p1")));
+  await assertFails(setDoc(doc(user("jan"), "accountPhotos/a1/photos/p2"), { image: "data:x", order: 1 }));
+  await assertFails(updateDoc(doc(user("jan"), "accountPhotos/a1/photos/p1"), { image: "data:lot" }));
+});

@@ -17,6 +17,14 @@ export const LOGIN_TYPES = ["Facebook", "Google", "VK", "X (Twitter)", "Apple", 
 
 export const RANKS = ["Grandmaster", "Heroic", "Diamond", "Platinum", "Gold", "Silver"];
 
+// Foto yon kont: premye a se kouvèti a (li parèt sou paj akèy la), tout yo parèt nan "Wè tout"
+export const MAX_PHOTOS = 40;
+
+export function cleanPhotos(list) {
+  const photos = (list || []).filter((p) => p && typeof p.image === "string" && p.image).slice(0, MAX_PHOTOS);
+  return photos.map((p, i) => ({ id: String(p.id || `p${Date.now().toString(36)}${i}`), image: p.image }));
+}
+
 // Done piblik yon kont (pa janm imel/modpas la)
 export function cleanAccount(input) {
   const num = (v) => {
@@ -41,7 +49,8 @@ export function cleanAccount(input) {
     oldPrice: oldPrice > price ? oldPrice : 0,
     featured: !!input.featured,
     hot: !!input.hot,
-    images: (Array.isArray(input.images) ? input.images : []).filter(Boolean).slice(0, 6),
+    images: (Array.isArray(input.images) ? input.images : []).filter(Boolean).slice(0, 1),
+    photoCount: num(input.photoCount),
   };
 }
 

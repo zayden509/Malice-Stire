@@ -4,7 +4,7 @@ import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
 import { compressImage } from "../lib/image.js";
 import { ago, money } from "../lib/format.js";
-import { LOGIN_TYPES, RANKS, isReservationOver } from "../lib/shared.js";
+import { LOGIN_TYPES, MAX_PHOTOS, RANKS, isReservationOver } from "../lib/shared.js";
 import { DEFAULT_BANNERS, MAX_BANNERS } from "../lib/banners.js";
 import { Cover, Modal, PageLoader, Spinner, StatusBadge, useApp } from "../components/ui.jsx";
 
@@ -217,29 +217,44 @@ function AccountForm({ initial, onClose }) {
   const { toast } = useApp();
   const [data, setData] = useState(initial?.data || EMPTY);
   const [secret, setSecret] = useState(initial?.secret || { login: "", password: "", notes: "" });
+  const [photos, setPhotos] = useState(initial?.photos || []);
+  const [progress, setProgress] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (k) => (e) => setData((d) => ({ ...d, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
   const setS = (k) => (e) => setSecret((s) => ({ ...s, [k]: e.target.value }));
 
+  // Foto yo prepare youn apre lòt pou telefòn nan pa bloke ak anpil foto
   async function addImages(e) {
-    const files = [...e.target.files].slice(0, 6 - data.images.length);
+    const files = [...e.target.files].slice(0, MAX_PHOTOS - photos.length);
     e.target.value = "";
-    try {
-      const imgs = await Promise.all(files.map((f) => compressImage(f)));
-      setData((d) => ({ ...d, images: [...d.images, ...imgs].slice(0, 6) }));
-    } catch (err) {
-      setError(err.message);
+    setError("");
+    for (let k = 0; k < files.length; k++) {
+      setProgress(`Ap prepare foto ${k + 1}/${files.length}…`);
+      try {
+        const image = await compressImage(files[k], 900);
+        setPhotos((list) => [...list, { id: `p${Date.now().toString(36)}${k}`, image }].slice(0, MAX_PHOTOS));
+      } catch (err) {
+        setError(err.message);
+      }
     }
+    setProgress("");
   }
+  const movePhoto = (k, to) =>
+    setPhotos((list) => {
+      const next = [...list];
+      const [p] = next.splice(k, 1);
+      next.splice(to, 0, p);
+      return next;
+    });
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await api.saveAccount({ id: initial?.id, data, secret });
+      await api.saveAccount({ id: initial?.id, data, secret, photos });
       toast(initial?.id ? "Kont lan modifye." : "Kont lan ajoute sou sit la.");
       onClose();
     } catch (err) {
@@ -252,25 +267,41 @@ function AccountForm({ initial, onClose }) {
   return (
     <form onSubmit={submit} className="space-y-5">
       <div>
-        <span className="label">Foto (jiska 6)</span>
-        <div className="flex flex-wrap gap-2">
-          {data.images.map((src, k) => (
-            <div key={k} className="relative h-20 w-32 overflow-hidden rounded-lg">
-              <img src={src} alt="" className="h-full w-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setData((d) => ({ ...d, images: d.images.filter((_, j) => j !== k) }))}
-                className="absolute right-1 top-1 rounded-md bg-black/70 p-1"
-                aria-label="Retire foto"
-              >
-                <X size={14} />
-              </button>
-              {k === 0 && <span className="chip absolute bottom-1 left-1 bg-brand text-white">Kouvèti</span>}
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="label !mb-0">Foto kont lan ({photos.length}/{MAX_PHOTOS})</span>
+          {progress && <span className="flex items-center gap-1.5 text-xs text-white/60"><Spinner size={12} /> {progress}</span>}
+        </div>
+        <p className="mb-2 text-xs text-white/45">
+          Mete foto tout sa ki nan kont lan: skin, bundle, zam, pèsonaj, emote… Premye foto a se kouvèti a. Kliyan an wè tout yo ak bouton "Wè tout".
+          Pa mete foto ki montre imel oswa modpas la.
+        </p>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {photos.map((p, k) => (
+            <div key={p.id} className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-white/10">
+              <img src={p.image} alt={`Foto ${k + 1}`} className="h-full w-full object-cover" />
+              {k === 0 ? (
+                <span className="chip absolute bottom-1 left-1 bg-red-600 text-white">Kouvèti</span>
+              ) : (
+                <button type="button" onClick={() => movePhoto(k, 0)} className="chip absolute bottom-1 left-1 bg-black/70 text-white hover:bg-red-600">
+                  Fè l kouvèti
+                </button>
+              )}
+              <div className="absolute right-1 top-1 flex gap-1">
+                {k > 0 && (
+                  <button type="button" onClick={() => movePhoto(k, k - 1)} className="rounded-md bg-black/70 p-1" aria-label="Mete l anvan">
+                    <ArrowUp size={12} className="-rotate-90" />
+                  </button>
+                )}
+                <button type="button" onClick={() => setPhotos((list) => list.filter((_, j) => j !== k))} className="rounded-md bg-black/70 p-1" aria-label="Retire foto">
+                  <X size={12} />
+                </button>
+              </div>
             </div>
           ))}
-          {data.images.length < 6 && (
-            <label className="flex h-20 w-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/20 text-xs text-white/50 hover:border-brand hover:text-white">
+          {photos.length < MAX_PHOTOS && (
+            <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/20 text-center text-xs text-white/55 hover:border-brand hover:text-white">
               <ImagePlus size={20} /> Ajoute foto
+              <span className="text-[10px] text-white/35">ou ka chwazi plizyè</span>
               <input type="file" accept="image/*" multiple className="hidden" onChange={addImages} />
             </label>
           )}
@@ -318,9 +349,6 @@ function AccountForm({ initial, onClose }) {
           <input id="f-old" type="number" min="0" className="input" value={data.oldPrice} onChange={set("oldPrice")} />
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={data.featured} onChange={set("featured")} className="h-4 w-4 accent-brand" /> Mete l nan gwo bànyè a
-        </label>
-        <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={data.hot} onChange={set("hot")} className="h-4 w-4 accent-brand" /> Hot Deal
         </label>
       </div>
@@ -367,7 +395,7 @@ function AccountForm({ initial, onClose }) {
       {error && <p className="text-sm text-hot">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onClose} className="btn-ghost">Anile</button>
-        <button className="btn-primary" disabled={busy}>
+        <button className="btn-primary" disabled={busy || !!progress}>
           {busy && <Spinner />} {initial?.id ? "Anrejistre" : "Pibliye kont lan"}
         </button>
       </div>
@@ -385,8 +413,10 @@ function AccountsTab({ accounts }) {
 
   const edit = async (a) => {
     try {
-      const secret = await api.getSecret(a.id);
-      setEditing({ id: a.id, data: { ...EMPTY, ...a, oldPrice: a.oldPrice || "" }, secret });
+      const [secret, saved] = await Promise.all([api.getSecret(a.id), api.getAccountPhotos(a.id)]);
+      // Kont ki te kreye anvan "Wè tout" la: foto yo nan a.images
+      const photos = saved.length ? saved : (a.images || []).map((image, k) => ({ id: `old${k}`, image }));
+      setEditing({ id: a.id, data: { ...EMPTY, ...a, oldPrice: a.oldPrice || "" }, secret, photos });
     } catch (err) {
       toast(err.message, "error");
     }

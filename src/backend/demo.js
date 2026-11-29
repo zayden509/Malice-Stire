@@ -3,7 +3,7 @@
 // Menm fonksyon ak firebase.js (npm run build:preview).
 import { cleanBanners } from "../lib/banners.js";
 import {
-  UserError, STATUS, DEFAULT_PAYMENTS, cleanAccount, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
+  UserError, STATUS, DEFAULT_PAYMENTS, cleanAccount, cleanPhotos, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
   isBuyable, refKeyFor, sortNewest,
 } from "../lib/shared.js";
 
@@ -12,7 +12,7 @@ window.confirm = () => true;
 window.prompt = (_message, fallback = "") => fallback;
 
 export const DEMO_ADMIN = "admin@malice.store";
-const KEY = "malice-preview-v2";
+const KEY = "malice-preview-v3";
 const TAKEN = "Yon lòt moun fenk rezève kont sa a. Chwazi yon lòt kont.";
 const EXPIRED = "Tan rezèvasyon an fini e yon lòt moun pran kont lan. Chwazi yon lòt kont.";
 const USED_REF = "ID tranzaksyon sa a deja itilize. Tcheke l epi eseye ankò.";
@@ -29,6 +29,26 @@ const SEED = [
   ["Grandmaster · Woodpecker Evo Max", 80, "Grandmaster", 2000, "Woodpecker Evo, Scar Megalodon, 30 bundle", 15000, 17500, false, false],
 ];
 
+// Foto egzanp pou apèsi a (desen SVG ki imite yon ekran Free Fire)
+const PHOTO_LABELS = [
+  ["PWOFIL", "Nivo ak rang"], ["SKIN ZAM", "M1014 Evo Max"], ["BUNDLE", "Cobra Bundle"], ["PÈSONAJ", "Alok · Chrono · Skyler"],
+  ["EMOTE", "6 emote rare"], ["VEYIKIL", "Skin moto ak machin"], ["SAK", "Sak Elite"], ["PARACHIT", "Parachit Evo"],
+  ["BAN", "Pa gen ban sou kont lan"], ["DIAMOND", "Diamond ki rete"], ["ELITE PASS", "Saison 1 a 20"], ["ISTORIK", "Match Grandmaster"],
+];
+function demoPhoto(k, hue) {
+  const [title, sub] = PHOTO_LABELS[k % PHOTO_LABELS.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},70%,22%)"/><stop offset="1" stop-color="hsl(${(hue + 60) % 360},80%,10%)"/></linearGradient>
+<radialGradient id="r" cx=".75" cy=".2" r=".7"><stop offset="0" stop-color="hsl(${(hue + 30) % 360},90%,55%)" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="600" fill="url(#g)"/><rect width="800" height="600" fill="url(#r)"/>
+<rect x="40" y="40" width="720" height="520" rx="28" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>
+<text x="70" y="110" font-family="Arial Black,Arial" font-size="26" fill="#fff" fill-opacity=".6">FOTO ${k + 1}</text>
+<text x="70" y="330" font-family="Arial Black,Arial" font-size="76" fill="#fff">${title}</text>
+<text x="72" y="390" font-family="Arial" font-weight="bold" font-size="34" fill="#fff" fill-opacity=".8">${sub}</text>
+<text x="70" y="520" font-family="Arial" font-size="22" fill="#fff" fill-opacity=".5">Foto egzanp · Malice Store</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 function seed() {
   const now = Date.now();
   const accounts = SEED.map(([title, level, rank, diamonds, skins, price, oldPrice, featured, hot], i) => ({
@@ -41,8 +61,17 @@ function seed() {
     reservedAt: null,
     createdAt: now - i * 3600_000,
   }));
+  // 3 premye kont yo gen anpil foto pou montre "Wè tout"
+  const photos = {};
+  accounts.slice(0, 3).forEach((a, i) => {
+    const count = [12, 9, 7][i];
+    photos[a.id] = Array.from({ length: count }, (_, k) => ({ id: `${a.id}p${k}`, image: demoPhoto(k, (i * 110 + k * 25) % 360), order: k }));
+    a.images = [photos[a.id][0].image];
+    a.photoCount = count;
+  });
   return {
     accounts,
+    photos,
     secrets: Object.fromEntries(accounts.map((a, i) => [a.id, { login: `kont${i + 1}@gmail.com`, password: `FF-${a.price}-x9`, notes: "" }])),
     orders: [],
     deposits: [],
@@ -172,6 +201,10 @@ export async function signOut() {
 
 export const watchListedAccounts = (cb) => watch(() => sortNewest(state.accounts.filter((a) => isBuyable(a))), cb);
 export const watchAccount = (id, cb) => watch(() => account(id) || null, cb);
+export const watchAccountPhotos = (id, cb) => watch(() => state.photos?.[id] || [], cb);
+export async function getAccountPhotos(id) {
+  return clone(state.photos?.[id] || []);
+}
 export const watchPayments = (cb) => watch(() => state.payments, cb);
 export const watchBanners = (cb) => watch(() => state.banners ?? null, cb);
 
@@ -287,10 +320,11 @@ export async function getSecret(id) {
   return state.secrets[id] || { login: "", password: "", notes: "" };
 }
 
-export async function saveAccount({ id, data, secret }) {
+export async function saveAccount({ id, data, secret, photos }) {
   await delay();
   requireAdmin();
-  const pub = cleanAccount(data);
+  const list = cleanPhotos(photos);
+  const pub = cleanAccount({ ...data, images: list.slice(0, 1).map((p) => p.image), photoCount: list.length });
   const sec = cleanSecret(secret);
   if (id) Object.assign(account(id), pub);
   else {
@@ -298,6 +332,7 @@ export async function saveAccount({ id, data, secret }) {
     state.accounts.push({ ...pub, id, status: STATUS.available, reservedBy: null, orderId: null, reservedAt: null, createdAt: Date.now() });
   }
   state.secrets[id] = sec;
+  state.photos = { ...(state.photos || {}), [id]: list.map((p, order) => ({ ...p, order })) };
   save();
 }
 
@@ -307,6 +342,7 @@ export async function deleteAccount(id) {
   if (account(id)?.status === STATUS.pending) throw new UserError("Kont sa a gen yon kòmand ki peye. Valide oswa rejte kòmand lan anvan.");
   state.accounts = state.accounts.filter((a) => a.id !== id);
   delete state.secrets[id];
+  if (state.photos) delete state.photos[id];
   save();
 }
 
