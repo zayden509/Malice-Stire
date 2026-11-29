@@ -22,12 +22,17 @@ Règ sekirite Firestore yo (`firebase/firestore.rules`) garanti sa sou sèvè a.
 sit la, li pa ka li modpas yo, achte yon kont 2 fwa, chanje pri a, ni valide pwòp kòmand li.
 Tès yo: `npm run test:rules` (bezwen Java).
 
-## Asistan AI
+## Asistan AI (Malice AI)
 
-Bouton **Asistan** an (anba adwat) pale ak Claude atravè `api/assistant.js` (fonksyon sèvè Vercel).
-Li konnen kont ki disponib yo, pri yo ak mwayen peman yo; li pa janm wè imel/modpas kont yo.
-Mete `ANTHROPIC_API_KEY` nan Vercel → Settings → Environment Variables. Pou kache bouton an: `ASSISTANT_ENABLED = false`.
-Limit: 20 mesaj chak 10 minit pou chak moun, 1000 karaktè pa mesaj.
+Bouton **Èd** la (anba adwat) ouvri **Malice AI** (ak WhatsApp lè `WHATSAPP_NUMBER` mete).
+Sèvè a: `api/assistant.js` (fonksyon Vercel) pale ak Claude, ak zouti pou:
+- chèche kont ki disponib yo epi montre yo kòm kat ak bouton "💳 Achte l";
+- li kòmand, depo ak balans **kliyan ki konekte a sèlman** (jeton Firebase li verifye ak kle Google yo; imel/modpas kont yo pa janm voye bay AI a);
+- li foto resi MonCash/NatCash (ID tranzaksyon, montan, nimewo);
+- montre bouton pou yon paj, oswa pase konvèsasyon an bay ekip la sou WhatsApp.
+Chat la: repons lèt pa lèt, bouton rapid, mikwo, 👍/👎, avi an dirèk lè yon kòmand oswa yon depo chanje.
+Mete `ANTHROPIC_API_KEY` nan Vercel → Settings → Environment Variables. Pou kache l: `ASSISTANT_ENABLED = false`.
+Limit: 20 mesaj chak 10 minit pou chak moun, 1000 karaktè pa mesaj, 1 foto (~1 MB).
 
 ## Paramèt (src/config.js)
 

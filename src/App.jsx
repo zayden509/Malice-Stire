@@ -10,8 +10,7 @@ import AccountPage from "./pages/AccountPage.jsx";
 import PayPage from "./pages/PayPage.jsx";
 import WalletPage from "./pages/WalletPage.jsx";
 import Faq from "./pages/Faq.jsx";
-import { WhatsAppButton } from "./components/WhatsApp.jsx";
-import Assistant from "./components/Assistant.jsx";
+import SupportFab from "./components/Assistant.jsx";
 import Orders from "./pages/Orders.jsx";
 import Admin from "./pages/Admin.jsx";
 
@@ -68,8 +67,7 @@ export default function App() {
           then?.();
         }}
       />
-      <WhatsAppButton />
-      <Assistant />
+      <SupportFab />
       <Toasts toasts={toasts} />
     </AppCtx.Provider>
   );

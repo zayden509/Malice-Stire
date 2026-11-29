@@ -459,19 +459,26 @@ export const savePayments = (methods) =>
 
 /* ---------------- Asistan AI ---------------- */
 
-// Voye konvèsasyon an bay sèvè a (api/assistant.js), ki pale ak Claude
-export async function askAssistant(messages) {
+// Voye konvèsasyon an bay sèvè a (api/assistant.js), ki pale ak Claude.
+// Jeton Firebase kliyan an pèmèt asistan an li kòmand/balans LI SÈLMAN (règ Firestore yo).
+export async function askAssistant(messages, image) {
+  let idToken = null;
+  try {
+    idToken = auth.currentUser ? await auth.currentUser.getIdToken() : null;
+  } catch {
+    idToken = null;
+  }
   let res;
   try {
     res = await fetch("/api/assistant", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ messages, image: image || undefined, idToken }),
     });
   } catch {
     throw new UserError("Pa gen koneksyon entènèt.");
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new UserError(data.error || "Asistan an pa disponib kounye a.");
-  return data.reply;
+  return { reply: data.reply, actions: data.actions || [] };
 }

@@ -403,28 +403,42 @@ export async function savePayments(methods) {
 /* ---------------- Asistan (apèsi) ---------------- */
 
 // Nan apèsi a pa gen vrè AI: kèk repons egzanp pou montre kijan chat la ye.
-export async function askAssistant(messages) {
-  await new Promise((r) => setTimeout(r, 900));
+export async function askAssistant(messages, image) {
+  await new Promise((r) => setTimeout(r, 1100));
   const q = messages[messages.length - 1].content.toLowerCase();
-  const cheap = sortNewest(state.accounts.filter((a) => isBuyable(a))).sort((a, b) => a.price - b.price);
-  const link = (a) => `[${a.title}](/kont/${a.id}) a ${a.price.toLocaleString("fr-FR")} HTG`;
+  const list = sortNewest(state.accounts.filter((a) => isBuyable(a))).sort((a, b) => a.price - b.price);
+  const cards = (arr) => arr.map((a) => ({ type: "account", id: a.id }));
+  if (image) {
+    return { reply: "📷 Mwen wè resi a (egzanp):\n- ID tranzaksyon: **8841203556**\n- Montan: **5 000 HTG**\n- Voye bay: **+509 3700 0000**\n\nKopye ID a sou paj peman an. Se admin nan ki ap konfime peman an.", actions: [] };
+  }
   const budget = Number((q.match(/\d[\d\s.]*/) || [""])[0].replace(/[\s.]/g, ""));
   if (budget > 0) {
-    const fit = cheap.filter((a) => a.price <= budget).slice(-3);
+    const fit = list.filter((a) => a.price <= budget).slice(-3).reverse();
     return fit.length
-      ? `Ak ${budget.toLocaleString("fr-FR")} HTG, men kont ki pi bon yo:\n${fit.map((a) => `- ${link(a)}`).join("\n")}`
-      : `Pa gen kont pou ${budget.toLocaleString("fr-FR")} HTG kounye a. Pi bon mache a se ${link(cheap[0])}.`;
+      ? { reply: `Ak **${budget.toLocaleString("fr-FR")} HTG**, men ${fit.length} kont ki pi bon yo 👇`, actions: cards(fit) }
+      : { reply: `Pa gen kont pou ${budget.toLocaleString("fr-FR")} HTG kounye a 😕 Pi bon mache a se sa a:`, actions: cards(list.slice(0, 1)) };
+  }
+  const rank = ["grandmaster", "heroic", "diamond", "platinum", "gold"].find((r) => q.includes(r));
+  if (rank) {
+    const fit = list.filter((a) => a.rank.toLowerCase() === rank).slice(0, 3);
+    if (fit.length) return { reply: `🔥 Men kont **${fit[0].rank}** ki disponib yo:`, actions: cards(fit) };
+  }
+  if (/k[oò]mand/.test(q)) {
+    const me = state.users.find((u) => u.uid === state.session);
+    if (!me) return { reply: "Konekte pou m ka wè kòmand ou yo 🔐", actions: [] };
+    const mine = sortNewest(state.orders.filter((o) => o.uid === me.uid));
+    if (!mine.length) return { reply: "Ou poko gen okenn kòmand. Vle m montre w kèk kont?", actions: [] };
+    const o = mine[0];
+    const st = { awaiting_payment: "ap tann peman", pending: "an verifikasyon", validated: "valide ✅", rejected: "rejte", cancelled: "anile" }[o.status];
+    return { reply: `Dènye kòmand ou a: **${o.accountTitle}** (${o.price.toLocaleString("fr-FR")} HTG) — li **${st}**.`, actions: [{ type: "page", page: "komand", label: "Wè Kòmand mwen" }] };
+  }
+  if (/wallet|balans|k[oò]b/.test(q)) {
+    const me = state.users.find((u) => u.uid === state.session);
+    if (!me) return { reply: "Konekte pou m ka wè balans Wallet ou 🔐", actions: [] };
+    return { reply: `👛 Balans Wallet ou: **${(me.balance || 0).toLocaleString("fr-FR")} HTG**.`, actions: [{ type: "page", page: "wallet", label: "Mete kòb sou Wallet" }] };
   }
   if (/peye|moncash|natcash|peman/.test(q)) {
-    return "Ou ka peye ak MonCash oswa NatCash: voye kòb la sou nimewo ki sou paj peman an, epi mete ID tranzaksyon an ak yon foto ekran. Oswa peye an yon klik ak balans Wallet ou.";
+    return { reply: "💳 2 fason pou peye:\n1. **MonCash / NatCash**: voye kòb la sou nimewo ki sou paj peman an, epi mete ID tranzaksyon an ak yon foto resi a.\n2. **Wallet**: peye an yon klik ak balans ou.\n\nKont lan rezève pou ou pandan 30 minit pou w peye.", actions: [{ type: "page", page: "faq", label: "Wè tout kesyon yo" }] };
   }
-  if (/wallet|balans/.test(q)) {
-    return "Nan Wallet la, ou mete kòb (ID tranzaksyon + foto prèv). Lè admin nan apwouve depo a, ou ka achte nenpòt kont an yon klik.";
-  }
-  if (/heroic|grandmaster|diamond|rang/.test(q)) {
-    const rank = ["grandmaster", "heroic", "diamond"].find((r) => q.includes(r));
-    const list = cheap.filter((a) => a.rank.toLowerCase() === rank).slice(0, 3);
-    if (list.length) return `Men kont ${list[0].rank} ki disponib yo:\n${list.map((a) => `- ${link(a)}`).join("\n")}`;
-  }
-  return "Bonjou! Mwen se asistan Malice Store (vèsyon apèsi). Mande m pa egzanp: \"Ki kont mwen ka jwenn ak 5000 HTG?\", \"Kijan pou m peye?\" oswa \"Montre m kont Heroic yo\". Sou vrè sit la, se yon AI ki konprann nenpòt kesyon.";
+  return { reply: "Mwen se Malice AI (vèsyon apèsi) 🤖 Eseye: \"Mwen gen 5000 HTG\", \"Montre m kont Heroic yo\", \"Kòmand mwen\" oswa voye yon foto resi. Sou vrè sit la, se yon AI ki konprann nenpòt kesyon.", actions: [] };
 }

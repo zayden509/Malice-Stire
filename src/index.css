@@ -76,3 +76,19 @@ body { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antial
 .assistant-panel { animation: panel-in .25s ease-out; }
 .assistant-fab { animation: fab-glow 3s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .typing-dot, .assistant-panel, .assistant-fab { animation: none; } }
+
+/* ---------- Malice AI (stil chat) ---------- */
+@keyframes ai-flow { 0% { background-position: 0% 50% } 100% { background-position: 300% 50% } }
+@keyframes ai-blob { 0%, 100% { transform: translate(0, 0) scale(1) } 33% { transform: translate(30px, -20px) scale(1.1) } 66% { transform: translate(-20px, 25px) scale(.95) } }
+@keyframes ai-msg-in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes ai-sheet { from { transform: translateY(40px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes ai-caret { 50% { opacity: 0 } }
+.ai-header { background: linear-gradient(120deg, #ef233c, #b5179e, #7b2ff7, #ef233c); background-size: 300% 100%; animation: ai-flow 8s linear infinite; }
+.ai-blob { position: absolute; border-radius: 999px; filter: blur(60px); opacity: .22; animation: ai-blob 18s ease-in-out infinite; }
+.ai-msg-in { animation: ai-msg-in .35s ease-out both; }
+.ai-sheet { animation: ai-sheet .28s ease-out; }
+.ai-menu { animation: ai-msg-in .2s ease-out; }
+.ai-typing { animation: typing 1s infinite; }
+.ai-caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -2px; background: currentColor; animation: ai-caret .8s steps(1) infinite; }
+.ai-fab { box-shadow: 0 8px 24px rgba(239, 35, 60, .45); animation: fab-glow 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ai-header, .ai-blob, .ai-msg-in, .ai-sheet, .ai-menu, .ai-fab, .ai-caret { animation: none; } }
