@@ -11,7 +11,7 @@ import {
 import { FIREBASE_CONFIG } from "../config.js";
 import { cleanBanners } from "../lib/banners.js";
 import {
-  UserError, STATUS, DEFAULT_PAYMENTS, cleanAccount, cleanPhotos, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
+  UserError, STATUS, DEFAULT_PAYMENTS, AUTO_COVER_ID, cleanAccount, cleanPhotos, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
   isBuyable, refKeyFor, sortNewest,
 } from "../lib/shared.js";
 
@@ -355,7 +355,10 @@ export const getSecret = (accountId) =>
 export const saveAccount = ({ id, data, secret, photos }) =>
   wrap(async () => {
     const list = cleanPhotos(photos);
-    const pub = cleanAccount({ ...data, images: list.slice(0, 1).map((p) => p.image), photoCount: list.length });
+    // Kouvèti otomatik la (si genyen) + premye vrè foto a; kontè a konte vrè foto yo sèlman
+    const auto = list[0]?.id === AUTO_COVER_ID;
+    const own = list.filter((p) => p.id !== AUTO_COVER_ID);
+    const pub = cleanAccount({ ...data, images: [...(auto ? [list[0].image] : []), ...own.slice(0, 1).map((p) => p.image)], autoCover: auto, photoCount: own.length });
     const sec = cleanSecret(secret);
     const accRef = id ? doc(db, "accounts", id) : doc(collection(db, "accounts"));
     const before = id ? await getAccountPhotos(id) : [];
@@ -481,4 +484,22 @@ export async function askAssistant(messages, image) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new UserError(data.error || "Asistan an pa disponib kounye a.");
   return { reply: data.reply, actions: data.actions || [] };
+}
+
+// Admin: AI a li ekran pwofil kont lan (nivo, rang, diamond…) pou ranpli fòm nan
+export async function analyzeAccountPhoto(image) {
+  const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : null;
+  let res;
+  try {
+    res = await fetch("/api/analyze-account", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image, idToken }),
+    });
+  } catch {
+    throw new UserError("Pa gen koneksyon entènèt.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new UserError(data.error || "Lekti AI a pa disponib kounye a.");
+  return data;
 }

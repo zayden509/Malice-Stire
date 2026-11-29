@@ -15,7 +15,13 @@ export const STATUS = {
 
 export const LOGIN_TYPES = ["Facebook", "Google", "VK", "X (Twitter)", "Apple", "Huawei", "Guest/Imel"];
 
-export const RANKS = ["Grandmaster", "Heroic", "Diamond", "Platinum", "Gold", "Silver"];
+export const RANKS = ["Grandmaster", "Master", "Heroic", "Diamond", "Platinum", "Gold", "Silver", "Bronze"];
+
+// Kouvèti sit la fè otomatikman: li parèt SÈLMAN sou kat kont lan (paj akèy), pa sou paj kont lan ni nan acha a
+export const AUTO_COVER_ID = "cover-auto";
+
+// Vrè foto kont lan (san kouvèti otomatik la)
+export const realImages = (account) => (account?.autoCover ? (account.images || []).slice(1) : account?.images || []);
 
 // Foto yon kont: premye a se kouvèti a (li parèt sou paj akèy la), tout yo parèt nan "Wè tout"
 export const MAX_PHOTOS = 40;
@@ -49,7 +55,8 @@ export function cleanAccount(input) {
     oldPrice: oldPrice > price ? oldPrice : 0,
     featured: !!input.featured,
     hot: !!input.hot,
-    images: (Array.isArray(input.images) ? input.images : []).filter(Boolean).slice(0, 1),
+    images: (Array.isArray(input.images) ? input.images : []).filter(Boolean).slice(0, 2),
+    autoCover: !!input.autoCover,
     photoCount: num(input.photoCount),
   };
 }

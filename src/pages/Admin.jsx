@@ -4,12 +4,12 @@ import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
 import { compressImage } from "../lib/image.js";
 import { ago, money } from "../lib/format.js";
-import { LOGIN_TYPES, MAX_PHOTOS, RANKS, isReservationOver } from "../lib/shared.js";
+import { AUTO_COVER_ID, LOGIN_TYPES, MAX_PHOTOS, RANKS, isReservationOver } from "../lib/shared.js";
 import { makeCover } from "../lib/coverMaker.js";
 import { CURRENCY } from "../config.js";
 
 // Kouvèti sit la fè otomatikman a pati ekran pwofil kont lan
-const AUTO_ID = "cover-auto";
+const AUTO_ID = AUTO_COVER_ID;
 import { DEFAULT_BANNERS, MAX_BANNERS } from "../lib/banners.js";
 import { Cover, Modal, PageLoader, Spinner, StatusBadge, useApp } from "../components/ui.jsx";
 
@@ -225,6 +225,7 @@ function AccountForm({ initial, onClose }) {
   const [photos, setPhotos] = useState(initial?.photos || []);
   const [progress, setProgress] = useState("");
   const [autoCover, setAutoCover] = useState(!initial || initial.photos?.[0]?.id === AUTO_ID);
+  const [reading, setReading] = useState(null); // rezilta lekti AI a
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -238,10 +239,35 @@ function AccountForm({ initial, onClose }) {
     const image = await makeCover({ screenshot: own[0].image, rank: values.rank, level: values.level, price: values.price, currency: CURRENCY });
     return [{ id: AUTO_ID, image }, ...own].slice(0, MAX_PHOTOS);
   }
-  async function rebuildCover(list = photos) {
+  // AI a li premye foto a (ekran pwofil la) epi li ranpli nivo, rang ak diamond
+  async function readPhoto(list = photos) {
+    const own = list.filter((p) => p.id !== AUTO_ID);
+    if (!own.length) return data;
+    setProgress("AI a ap li foto a…");
+    try {
+      const r = await api.analyzeAccountPhoto(own[0].image);
+      setReading(r);
+      const next = {
+        ...data,
+        level: r.level ?? data.level,
+        rank: r.rank ?? data.rank,
+        diamonds: r.diamonds ?? data.diamonds,
+        title: data.title || (r.rank || r.level ? `${r.rank ? `Kont ${r.rank}` : "Kont"}${r.level ? ` · Nv.${r.level}` : ""}` : ""),
+      };
+      setData(next);
+      return next;
+    } catch (err) {
+      setReading({ error: err.message });
+      return data;
+    } finally {
+      setProgress("");
+    }
+  }
+
+  async function rebuildCover(list = photos, values = data) {
     setProgress("Ap fè kouvèti a…");
     try {
-      setPhotos(await withCover(list));
+      setPhotos(await withCover(list, values));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -265,7 +291,11 @@ function AccountForm({ initial, onClose }) {
         setError(err.message);
       }
     }
-    if (autoCover && list.length && list[0].id !== AUTO_ID) await rebuildCover(list);
+    // Premye foto a: AI a li l, epi kouvèti a fèt ak sa l li
+    const firstOwn = list.find((p) => p.id !== AUTO_ID);
+    const isNewSource = firstOwn && !photos.some((p) => p.id === firstOwn.id);
+    const values = isNewSource ? await readPhoto(list) : data;
+    if (autoCover && list.length && list[0].id !== AUTO_ID) await rebuildCover(list, values);
     setProgress("");
   }
   // Mete yon foto premye nan foto kont lan (li vin sous kouvèti otomatik la)
@@ -340,7 +370,45 @@ function AccountForm({ initial, onClose }) {
               Refè kouvèti a
             </button>
           )}
+          {photos.some((p) => p.id !== AUTO_ID) && (
+            <button
+              type="button"
+              disabled={!!progress}
+              onClick={async () => {
+                const values = await readPhoto();
+                if (autoCover) await rebuildCover(photos, values);
+              }}
+              className="btn-ghost !px-3 !py-1.5 text-xs"
+            >
+              🔍 Li foto a ak AI
+            </button>
+          )}
         </div>
+        {reading && (
+          <div className={`mb-3 rounded-xl border p-3 text-sm ${reading.error ? "border-hot/40 bg-hot/10 text-hot" : "border-emerald-400/30 bg-emerald-400/5"}`}>
+            {reading.error ? (
+              reading.error
+            ) : (
+              <>
+                <div className="font-semibold text-emerald-300">
+                  🤖 AI a li foto a{reading.demo ? " (egzanp nan apèsi a)" : ""}:
+                </div>
+                <div className="mt-1 text-white/80">
+                  {[reading.level && `Nivo ${reading.level}`, reading.rank, reading.diamonds != null && `${reading.diamonds} diamond`, reading.likes != null && `${reading.likes.toLocaleString("fr-FR")} like`, reading.nickname]
+                    .filter(Boolean)
+                    .join(" · ") || "Li pa jwenn enfòmasyon klè."}
+                </div>
+                {!reading.isProfile && <div className="mt-1 text-amber-200">⚠️ Sa pa sanble yon ekran pwofil Free Fire.</div>}
+                {reading.contact && (
+                  <div className="mt-2 rounded-lg bg-hot/15 px-3 py-2 text-hot">
+                    ⚠️ Foto a gen yon kontak sou li: « {reading.contact} ». Koupe oswa kache l anvan w pibliye, pou kliyan pa ale achte dirèk nan men vandè a.
+                  </div>
+                )}
+                <div className="mt-1 text-xs text-white/45">Tcheke nivo a ak rang lan anba a: ou ka korije yo.</div>
+              </>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {photos.map((p, k) => (
             <div key={p.id} className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-white/10">
@@ -491,7 +559,9 @@ function AccountsTab({ accounts }) {
     try {
       const [secret, saved] = await Promise.all([api.getSecret(a.id), api.getAccountPhotos(a.id)]);
       // Kont ki te kreye anvan "Wè tout" la: foto yo nan a.images
-      const photos = saved.length ? saved : (a.images || []).map((image, k) => ({ id: `old${k}`, image }));
+      const photos = saved.length
+        ? saved
+        : (a.images || []).map((image, k) => ({ id: a.autoCover && k === 0 ? AUTO_COVER_ID : `old${k}`, image }));
       setEditing({ id: a.id, data: { ...EMPTY, ...a, oldPrice: a.oldPrice || "" }, secret, photos });
     } catch (err) {
       toast(err.message, "error");

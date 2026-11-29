@@ -23,6 +23,12 @@ const RANK_TILES = [
 
 const TIERS = [1000, 2500, 5000, 10000];
 
+const LEVEL_TIERS = [
+  { min: 40, chip: "bg-sky-500 text-white", on: "bg-sky-500/20 text-white ring-1 ring-sky-400" },
+  { min: 60, chip: "bg-brand text-white", on: "bg-brand/25 text-white ring-1 ring-brand-400" },
+  { min: 70, chip: "bg-amber-400 text-ink-900", on: "bg-amber-400/20 text-white ring-1 ring-amber-400" },
+];
+
 
 function Scroller({ children }) {
   const ref = useRef(null);
@@ -55,6 +61,7 @@ export default function Home() {
   const q = (params.get("q") || "").toLowerCase();
   const rank = params.get("rang") || "";
   const max = Number(params.get("max")) || 0;
+  const minLevel = Number(params.get("lv")) || 0;
   const [shown, setShown] = useState(9);
 
   const setFilter = (key, value) => {
@@ -72,15 +79,16 @@ export default function Home() {
       (a) =>
         (!rank || a.rank === rank) &&
         (!max || a.price <= max) &&
+        (!minLevel || (a.level || 0) >= minLevel) &&
         (!q || `${a.title} ${a.rank} ${a.skins} ${a.level} ${a.region}`.toLowerCase().includes(q)),
     );
-  }, [accounts, q, rank, max]);
+  }, [accounts, q, rank, max, minLevel]);
 
   if (error) return <div className="mx-auto max-w-6xl px-4 py-20 text-center text-hot">{error.message}</div>;
   if (!accounts) return <PageLoader />;
 
   const hot = accounts.filter((a) => a.hot || a.oldPrice > a.price).slice(0, 10);
-  const hasFilter = Boolean(q || rank || max);
+  const hasFilter = Boolean(q || rank || max || minLevel);
 
   return (
     <div>
@@ -102,6 +110,23 @@ export default function Home() {
                   <t.icon size={34} className={t.color} strokeWidth={1.6} />
                   <span className="text-xs font-semibold">{t.label || t.rank}</span>
                   <span className="text-[10px] text-white/40">{count} kont</span>
+                </button>
+              );
+            })}
+          </div>
+          {/* Nivo: sit la klase kont yo dapre nivo AI a li sou foto a */}
+          <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            {LEVEL_TIERS.map((t) => {
+              const count = accounts.filter((a) => (a.level || 0) >= t.min).length;
+              const active = minLevel === t.min;
+              return (
+                <button
+                  key={t.min}
+                  onClick={() => setFilter("lv", active ? "" : String(t.min))}
+                  className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition ${active ? "border-transparent " + t.on : "border-white/10 bg-ink-800 hover:border-white/30"}`}
+                >
+                  <span className={`chip ${t.chip}`}>LV {t.min}+</span>
+                  <span className="text-xs font-semibold text-white/50">{count} kont</span>
                 </button>
               );
             })}
@@ -138,6 +163,7 @@ export default function Home() {
               {q && <span className="chip bg-white/10 text-white/80">"{q}"</span>}
               {rank && <span className="chip bg-white/10 text-white/80">{rank}</span>}
               {max > 0 && <span className="chip bg-white/10 text-white/80">≤ {money(max)}</span>}
+              {minLevel > 0 && <span className="chip bg-white/10 text-white/80">Nivo {minLevel}+</span>}
             </div>
           )}
           {filtered.length === 0 ? (

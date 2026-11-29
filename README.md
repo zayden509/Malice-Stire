@@ -34,6 +34,15 @@ Chat la: repons lèt pa lèt, bouton rapid, mikwo, 👍/👎, avi an dirèk lè 
 Mete `ANTHROPIC_API_KEY` nan Vercel → Settings → Environment Variables. Pou kache l: `ASSISTANT_ENABLED = false`.
 Limit: 20 mesaj chak 10 minit pou chak moun, 1000 karaktè pa mesaj, 1 foto (~1 MB).
 
+## Kouvèti otomatik ak lekti AI foto yo
+
+Nan Panèl admin → Kont yo, lè w mete ekran pwofil kont lan:
+- `api/analyze-account.js` (admin sèlman) li foto a ak Claude: **nivo, rang, diamond, like, non**, epi li ranpli fòm nan.
+  Li avèti si foto a gen yon nimewo telefòn oswa yon mesaj vann.
+- `src/lib/coverMaker.js` fè kouvèti a (dife, foto Malice bra kwaze, rang, nivo, pri, logo).
+  Kouvèti a parèt **sèlman sou kat kont lan** (paj akèy); paj kont lan ak peman an montre vrè foto yo sèlman.
+- Kont yo klase pa rang ak pa nivo (LV 40+, 60+, 70+) sou paj akèy la.
+
 ## Paramèt (src/config.js)
 
 - `WHATSAPP_NUMBER`: nimewo sipò a (bouton WhatsApp + avi apre peman).

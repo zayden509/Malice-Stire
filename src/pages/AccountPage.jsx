@@ -6,7 +6,7 @@ import { useWatch } from "../lib/hooks.js";
 import { linkProps, navigate } from "../lib/router.js";
 import { PriceTag } from "../components/AccountCard.jsx";
 import { Cover, PageLoader, Spinner, useApp } from "../components/ui.jsx";
-import { isBuyable } from "../lib/shared.js";
+import { AUTO_COVER_ID, isBuyable, realImages } from "../lib/shared.js";
 import { RESERVATION_MINUTES } from "../config.js";
 
 function Stat({ icon: Icon, label, value }) {
@@ -36,7 +36,9 @@ export default function AccountPage({ id }) {
   const available = isBuyable(account);
   const mine = account.status === "reserved" && account.reservedBy === user?.uid && !available;
   // Tout foto yo; kont ki te kreye anvan "Wè tout" la gen foto yo nan account.images
-  const images = photos?.length ? photos.map((p) => p.image) : account.images || [];
+  // Kouvèti otomatik la pa parèt isit la: kliyan an wè vrè foto kont lan sèlman
+  const own = (photos || []).filter((p) => p.id !== AUTO_COVER_ID);
+  const images = own.length ? own.map((p) => p.image) : realImages(account);
   const shown = images.slice(0, 5);
   const extra = images.length - shown.length;
   const blocked = { sold: "Vandi", pending: "Vandi", reserved: "Rezève" }[account.status];
@@ -71,7 +73,7 @@ export default function AccountPage({ id }) {
                 </span>
               </button>
             ) : (
-              <Cover account={account} big />
+              <Cover account={{ ...account, images }} big />
             )}
             {!available && blocked && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/70">

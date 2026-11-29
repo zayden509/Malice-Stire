@@ -27,6 +27,9 @@
   "functions": {
     "api/assistant.js": {
       "maxDuration": 60
+    },
+    "api/analyze-account.js": {
+      "maxDuration": 60
     }
   }
 }

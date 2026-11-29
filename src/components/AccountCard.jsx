@@ -16,6 +16,10 @@ export function PriceTag({ price, oldPrice, large }) {
   );
 }
 
+// Koulè badj nivo a: 70+ lò, 60+ vyolèt, 40+ ble
+export const levelBadge = (level) =>
+  level >= 70 ? "bg-amber-400 text-ink-900" : level >= 60 ? "bg-brand text-white" : level >= 40 ? "bg-sky-500 text-white" : "bg-black/70 text-white backdrop-blur";
+
 export default function AccountCard({ account, wide }) {
   return (
     <a
@@ -25,7 +29,7 @@ export default function AccountCard({ account, wide }) {
       <div className="relative aspect-[16/9] overflow-hidden">
         <Cover account={account} className="transition duration-500 group-hover:scale-105" />
         <div className="absolute left-2 top-2 flex gap-1.5">
-          <span className="chip bg-black/70 text-white backdrop-blur">LV {account.level}</span>
+          <span className={`chip ${levelBadge(account.level)}`}>LV {account.level}</span>
           {account.hot && <span className="chip bg-hot text-white">HOT</span>}
         </div>
         {account.photoCount > 1 && (

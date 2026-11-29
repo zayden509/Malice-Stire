@@ -5,7 +5,7 @@ import { cleanBanners } from "../lib/banners.js";
 import heroicCover from "../assets/demo/heroic75-cover.jpg";
 import heroicProfile from "../assets/demo/heroic75-pwofil.jpg";
 import {
-  UserError, STATUS, DEFAULT_PAYMENTS, cleanAccount, cleanPhotos, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
+  UserError, STATUS, DEFAULT_PAYMENTS, AUTO_COVER_ID, cleanAccount, cleanPhotos, cleanSecret, cleanOrderInput, cleanPayments, cleanDepositAmount,
   isBuyable, refKeyFor, sortNewest,
 } from "../lib/shared.js";
 
@@ -14,7 +14,7 @@ window.confirm = () => true;
 window.prompt = (_message, fallback = "") => fallback;
 
 export const DEMO_ADMIN = "admin@malice.store";
-const KEY = "malice-preview-v8";
+const KEY = "malice-preview-v9";
 const TAKEN = "Yon lòt moun fenk rezève kont sa a. Chwazi yon lòt kont.";
 const EXPIRED = "Tan rezèvasyon an fini e yon lòt moun pran kont lan. Chwazi yon lòt kont.";
 const USED_REF = "ID tranzaksyon sa a deja itilize. Tcheke l epi eseye ankò.";
@@ -71,14 +71,14 @@ function seed() {
     }),
     description: "Kont Nv.75, rang Heroic. Foto 1: kouvèti Malice Store. Foto 2: ekran pwofil la nan jwèt la.",
     id: "heroic75", status: STATUS.available, reservedBy: null, orderId: null, reservedAt: null, createdAt: now + 1000,
-    images: [heroicCover], photoCount: 2,
+    images: [heroicCover, heroicProfile], autoCover: true, photoCount: 1,
   };
   accounts.unshift(heroic);
 
   // 3 premye kont yo gen anpil foto pou montre "Wè tout"
   const photos = {};
   photos.heroic75 = [
-    { id: "h1", image: heroicCover, order: 0 },
+    { id: AUTO_COVER_ID, image: heroicCover, order: 0 },
     { id: "h2", image: heroicProfile, order: 1 },
   ];
   accounts.slice(1, 4).forEach((a, i) => {
@@ -459,4 +459,11 @@ export async function askAssistant(messages, image) {
     return { reply: "💳 2 fason pou peye:\n1. **MonCash / NatCash**: voye kòb la sou nimewo ki sou paj peman an, epi mete ID tranzaksyon an ak yon foto resi a.\n2. **Wallet**: peye an yon klik ak balans ou.\n\nKont lan rezève pou ou pandan 30 minit pou w peye.", actions: [{ type: "page", page: "faq", label: "Wè tout kesyon yo" }] };
   }
   return { reply: "Mwen se Malice AI (vèsyon apèsi) 🤖 Eseye: \"Mwen gen 5000 HTG\", \"Montre m kont Heroic yo\", \"Kòmand mwen\" oswa voye yon foto resi. Sou vrè sit la, se yon AI ki konprann nenpòt kesyon.", actions: [] };
+}
+
+// Apèsi: pa gen vrè AI; repons egzanp (sa AI a te li sou ekran pwofil Heroic Nv.75 la)
+export async function analyzeAccountPhoto() {
+  requireAdmin();
+  await new Promise((r) => setTimeout(r, 1200));
+  return { isProfile: true, level: 75, rank: "Heroic", diamonds: 6, likes: 14339, nickname: "BRADAL", contact: "kont sa pou vann 120$ nimero 3396n4505", demo: true };
 }

@@ -4,7 +4,7 @@ import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
 import { linkProps, navigate } from "../lib/router.js";
 import { money } from "../lib/format.js";
-import { reservationEnds } from "../lib/shared.js";
+import { realImages, reservationEnds } from "../lib/shared.js";
 import { Cover, CopyButton, PageLoader, ProofPicker, Spinner, useApp, useCountdown } from "../components/ui.jsx";
 import { whatsappLink } from "../components/WhatsApp.jsx";
 
@@ -222,7 +222,7 @@ export default function PayPage({ orderId }) {
 
         <aside className="card h-fit overflow-hidden">
           <div className="aspect-video">
-            <Cover account={account} />
+            <Cover account={{ ...account, images: realImages(account) }} />
           </div>
           <div className="space-y-2 p-4">
             <h2 className="font-bold">{order.accountTitle}</h2>

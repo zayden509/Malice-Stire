@@ -8,8 +8,8 @@
 //    rive bay AI a (nou retire yo anvan).
 // Li ka montre bouton aksyon (kat yon kont, yon paj, WhatsApp) men li pa ka chanje anyen.
 import Anthropic from "@anthropic-ai/sdk";
-import { createRemoteJWKSet, jwtVerify } from "jose";
 import { FIREBASE_CONFIG, CURRENCY, RESERVATION_MINUTES, WHATSAPP_NUMBER } from "../src/config.js";
+import { FIRESTORE, day, docOf, fields, verifyIdToken } from "./_lib/firebase.js";
 
 const MODEL = "claude-opus-5-5";
 const MAX_MESSAGES = 20;
@@ -20,9 +20,6 @@ const RATE_LIMIT = { max: 20, windowMs: 10 * 60_000 };
 const PAGES = { komand: "Kòmand mwen", wallet: "Wallet", faq: "Kesyon & kondisyon", home: "Paj akèy" };
 
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
-// FIRESTORE_EMULATOR_HOST: pou tès lokal yo sèlman
-const FIRESTORE_HOST = process.env.FIRESTORE_EMULATOR_HOST ? `http://${process.env.FIRESTORE_EMULATOR_HOST}` : "https://firestore.googleapis.com";
-const FIRESTORE = `${FIRESTORE_HOST}/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents`;
 
 const SYSTEM = `You are "Malice AI", the customer assistant of Malice Store, a website in Haiti that sells Free Fire game accounts.
 
@@ -113,22 +110,6 @@ const TOOLS = [
 
 /* ---------------- Firestore (REST) ---------------- */
 
-function value(v) {
-  if (!v) return null;
-  if ("stringValue" in v) return v.stringValue;
-  if ("integerValue" in v) return Number(v.integerValue);
-  if ("doubleValue" in v) return v.doubleValue;
-  if ("booleanValue" in v) return v.booleanValue;
-  if ("timestampValue" in v) return Date.parse(v.timestampValue);
-  if ("nullValue" in v) return null;
-  if ("arrayValue" in v) return (v.arrayValue.values || []).map(value);
-  if ("mapValue" in v) return fields(v.mapValue.fields);
-  return null;
-}
-const fields = (f = {}) => Object.fromEntries(Object.entries(f).map(([k, x]) => [k, value(x)]));
-const docOf = (d) => ({ id: d.name.split("/").pop(), ...fields(d.fields) });
-const day = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace("T", " ") : "");
-
 let accountCache = { at: 0, list: [] };
 async function availableAccounts() {
   if (Date.now() - accountCache.at < 60_000) return accountCache.list;
@@ -151,28 +132,6 @@ async function paymentMethods() {
   if (!res.ok) return "MonCash, NatCash";
   const methods = fields((await res.json()).fields).methods || [];
   return methods.filter((m) => m.active !== false).map((m) => m.name).join(", ") || "MonCash, NatCash";
-}
-
-// Verifye jeton Firebase kliyan an ak kle piblik Google yo (siyati, pwojè, dat ekspirasyon).
-// Yon jeton ki fo oswa ki ekspire pa bay aksè a anyen.
-const GOOGLE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
-async function verifyIdToken(token) {
-  if (!token) return null;
-  try {
-    if (process.env.FIRESTORE_EMULATOR_HOST) {
-      // Emilatè lokal la (tès sèlman): jeton yo pa siyen
-      const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
-      return typeof payload.sub === "string" ? payload.sub : null;
-    }
-    const { payload } = await jwtVerify(token, GOOGLE_KEYS, {
-      issuer: `https://securetoken.google.com/${FIREBASE_CONFIG.projectId}`,
-      audience: FIREBASE_CONFIG.projectId,
-      algorithms: ["RS256"],
-    });
-    return typeof payload.sub === "string" && payload.sub ? payload.sub : null;
-  } catch {
-    return null;
-  }
 }
 
 async function myCollection(auth, collection) {
