@@ -399,3 +399,32 @@ export async function savePayments(methods) {
   state.payments = cleanPayments(methods);
   save();
 }
+
+/* ---------------- Asistan (apèsi) ---------------- */
+
+// Nan apèsi a pa gen vrè AI: kèk repons egzanp pou montre kijan chat la ye.
+export async function askAssistant(messages) {
+  await new Promise((r) => setTimeout(r, 900));
+  const q = messages[messages.length - 1].content.toLowerCase();
+  const cheap = sortNewest(state.accounts.filter((a) => isBuyable(a))).sort((a, b) => a.price - b.price);
+  const link = (a) => `[${a.title}](/kont/${a.id}) a ${a.price.toLocaleString("fr-FR")} HTG`;
+  const budget = Number((q.match(/\d[\d\s.]*/) || [""])[0].replace(/[\s.]/g, ""));
+  if (budget > 0) {
+    const fit = cheap.filter((a) => a.price <= budget).slice(-3);
+    return fit.length
+      ? `Ak ${budget.toLocaleString("fr-FR")} HTG, men kont ki pi bon yo:\n${fit.map((a) => `- ${link(a)}`).join("\n")}`
+      : `Pa gen kont pou ${budget.toLocaleString("fr-FR")} HTG kounye a. Pi bon mache a se ${link(cheap[0])}.`;
+  }
+  if (/peye|moncash|natcash|peman/.test(q)) {
+    return "Ou ka peye ak MonCash oswa NatCash: voye kòb la sou nimewo ki sou paj peman an, epi mete ID tranzaksyon an ak yon foto ekran. Oswa peye an yon klik ak balans Wallet ou.";
+  }
+  if (/wallet|balans/.test(q)) {
+    return "Nan Wallet la, ou mete kòb (ID tranzaksyon + foto prèv). Lè admin nan apwouve depo a, ou ka achte nenpòt kont an yon klik.";
+  }
+  if (/heroic|grandmaster|diamond|rang/.test(q)) {
+    const rank = ["grandmaster", "heroic", "diamond"].find((r) => q.includes(r));
+    const list = cheap.filter((a) => a.rank.toLowerCase() === rank).slice(0, 3);
+    if (list.length) return `Men kont ${list[0].rank} ki disponib yo:\n${list.map((a) => `- ${link(a)}`).join("\n")}`;
+  }
+  return "Bonjou! Mwen se asistan Malice Store (vèsyon apèsi). Mande m pa egzanp: \"Ki kont mwen ka jwenn ak 5000 HTG?\", \"Kijan pou m peye?\" oswa \"Montre m kont Heroic yo\". Sou vrè sit la, se yon AI ki konprann nenpòt kesyon.";
+}

@@ -4,7 +4,7 @@ import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
 import { navigate } from "../lib/router.js";
 import { DEFAULT_BANNERS } from "../lib/banners.js";
-import { LOGO_URL } from "../config.js";
+import { LOGO_URL } from "../lib/logo.js";
 import { Modal } from "./ui.jsx";
 
 const AUTOPLAY_MS = 4000;

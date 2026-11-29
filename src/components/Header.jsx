@@ -3,7 +3,7 @@ import { Flame, HelpCircle, LogOut, Package, Search, Shield, User, Wallet } from
 import { currentSearch, linkProps, navigate } from "../lib/router.js";
 import { useApp } from "./ui.jsx";
 import { api } from "../backend/index.js";
-import { LOGO_URL } from "../config.js";
+import { LOGO_URL } from "../lib/logo.js";
 import { money } from "../lib/format.js";
 
 export function Logo() {

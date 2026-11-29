@@ -11,6 +11,7 @@ import PayPage from "./pages/PayPage.jsx";
 import WalletPage from "./pages/WalletPage.jsx";
 import Faq from "./pages/Faq.jsx";
 import { WhatsAppButton } from "./components/WhatsApp.jsx";
+import Assistant from "./components/Assistant.jsx";
 import Orders from "./pages/Orders.jsx";
 import Admin from "./pages/Admin.jsx";
 
@@ -68,6 +69,7 @@ export default function App() {
         }}
       />
       <WhatsAppButton />
+      <Assistant />
       <Toasts toasts={toasts} />
     </AppCtx.Provider>
   );

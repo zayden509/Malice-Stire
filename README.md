@@ -22,6 +22,13 @@ Règ sekirite Firestore yo (`firebase/firestore.rules`) garanti sa sou sèvè a.
 sit la, li pa ka li modpas yo, achte yon kont 2 fwa, chanje pri a, ni valide pwòp kòmand li.
 Tès yo: `npm run test:rules` (bezwen Java).
 
+## Asistan AI
+
+Bouton **Asistan** an (anba adwat) pale ak Claude atravè `api/assistant.js` (fonksyon sèvè Vercel).
+Li konnen kont ki disponib yo, pri yo ak mwayen peman yo; li pa janm wè imel/modpas kont yo.
+Mete `ANTHROPIC_API_KEY` nan Vercel → Settings → Environment Variables. Pou kache bouton an: `ASSISTANT_ENABLED = false`.
+Limit: 20 mesaj chak 10 minit pou chak moun, 1000 karaktè pa mesaj.
+
 ## Paramèt (src/config.js)
 
 - `WHATSAPP_NUMBER`: nimewo sipò a (bouton WhatsApp + avi apre peman).

@@ -8,6 +8,12 @@ Lis sa a se pou anyen pa bliye jou w ap poste sit la.
 - [ ] **Aktive Google**: Authentication → Mode de connexion → Google → aktive → Enregistrer.
 - [ ] **Ajoute domèn sit la**: Authentication → Paramètres → Domaines autorisés → ajoute adrès Vercel la (ak non domèn ou lè w achte l).
 
+## Asistan AI
+- [ ] Kreye yon kle API sou https://console.anthropic.com (Settings → API Keys), epi mete yon kat pou peye.
+      Mete yon limit depans (Settings → Limits) pou bòdwo a pa depase sa w vle.
+- [ ] Nan Vercel → pwojè a → Settings → Environment Variables: ajoute `ANTHROPIC_API_KEY` = kle a, epi redeplwaye.
+      San kle a, bouton Asistan an parèt men li di "Asistan an poko aktive".
+
 ## Vercel
 - [ ] Enpòte depo GitHub `Malice-Stire` la sou https://vercel.com → Deploy.
 

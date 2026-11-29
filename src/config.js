@@ -1,7 +1,5 @@
 /* ============ KONFIGIRASYON MALICE STORE ============ */
 
-import logo from "./assets/logo.jpg";
-
 export const SITE_NAME = "Malice Store";
 
 // Lajan pri yo afiche ak li (HTG, USD…)
@@ -13,7 +11,7 @@ export const CURRENCY = "HTG";
 export const WHATSAPP_NUMBER = "";
 
 // Logo a: pou chanje l, ranplase fichye src/assets/logo.jpg (yon imaj kare).
-export const LOGO_URL = logo;
+// (Fichye sa a pa enpòte imaj la paske sèvè asistan an li l tou.)
 
 // Bouton "Kontinye ak Google". Li mache sèlman lè Google aktive nan Firebase
 // (Authentication → Mode de connexion → Google) e domèn sit la otorize.
@@ -22,6 +20,9 @@ export const GOOGLE_LOGIN = true;
 // Konbyen minit kliyan an genyen pou l peye apre l klike "Achte".
 // ⚠ Si w chanje l, chanje l tou nan firebase/firestore.rules (duration.value(30, 'm')).
 export const RESERVATION_MINUTES = 30;
+
+// Asistan AI a (bouton chat). Li bezwen ANTHROPIC_API_KEY nan Vercel → Settings → Environment Variables.
+export const ASSISTANT_ENABLED = true;
 
 // Depo Wallet minimòm ak maksimòm (menm valè ak règ yo)
 export const DEPOSIT_MIN = 50;

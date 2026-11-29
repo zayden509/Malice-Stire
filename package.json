@@ -11,6 +11,7 @@
     "build:preview": "vite build --mode demo"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "firebase": "12.19.0",
     "lucide-react": "^0.383.0",
     "react": "^18.3.1",
