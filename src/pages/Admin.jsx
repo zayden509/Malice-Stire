@@ -5,6 +5,11 @@ import { useWatch } from "../lib/hooks.js";
 import { compressImage } from "../lib/image.js";
 import { ago, money } from "../lib/format.js";
 import { LOGIN_TYPES, MAX_PHOTOS, RANKS, isReservationOver } from "../lib/shared.js";
+import { makeCover } from "../lib/coverMaker.js";
+import { CURRENCY } from "../config.js";
+
+// Kouvèti sit la fè otomatikman a pati ekran pwofil kont lan
+const AUTO_ID = "cover-auto";
 import { DEFAULT_BANNERS, MAX_BANNERS } from "../lib/banners.js";
 import { Cover, Modal, PageLoader, Spinner, StatusBadge, useApp } from "../components/ui.jsx";
 
@@ -219,28 +224,56 @@ function AccountForm({ initial, onClose }) {
   const [secret, setSecret] = useState(initial?.secret || { login: "", password: "", notes: "" });
   const [photos, setPhotos] = useState(initial?.photos || []);
   const [progress, setProgress] = useState("");
+  const [autoCover, setAutoCover] = useState(!initial || initial.photos?.[0]?.id === AUTO_ID);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (k) => (e) => setData((d) => ({ ...d, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
   const setS = (k) => (e) => setSecret((s) => ({ ...s, [k]: e.target.value }));
 
+  // Fè (oswa refè) kouvèti otomatik la ak premye foto kont lan (ekran pwofil la)
+  async function withCover(list, values = data) {
+    const own = list.filter((p) => p.id !== AUTO_ID);
+    if (!own.length) return own;
+    const image = await makeCover({ screenshot: own[0].image, rank: values.rank, level: values.level, price: values.price, currency: CURRENCY });
+    return [{ id: AUTO_ID, image }, ...own].slice(0, MAX_PHOTOS);
+  }
+  async function rebuildCover(list = photos) {
+    setProgress("Ap fè kouvèti a…");
+    try {
+      setPhotos(await withCover(list));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setProgress("");
+    }
+  }
+
   // Foto yo prepare youn apre lòt pou telefòn nan pa bloke ak anpil foto
   async function addImages(e) {
-    const files = [...e.target.files].slice(0, MAX_PHOTOS - photos.length);
+    const files = [...e.target.files].slice(0, MAX_PHOTOS - photos.length - (autoCover ? 1 : 0));
     e.target.value = "";
     setError("");
+    let list = photos;
     for (let k = 0; k < files.length; k++) {
       setProgress(`Ap prepare foto ${k + 1}/${files.length}…`);
       try {
-        const image = await compressImage(files[k], 900);
-        setPhotos((list) => [...list, { id: `p${Date.now().toString(36)}${k}`, image }].slice(0, MAX_PHOTOS));
+        const image = await compressImage(files[k], 1080);
+        list = [...list, { id: `p${Date.now().toString(36)}${k}`, image }].slice(0, MAX_PHOTOS);
+        setPhotos(list);
       } catch (err) {
         setError(err.message);
       }
     }
+    if (autoCover && list.length && list[0].id !== AUTO_ID) await rebuildCover(list);
     setProgress("");
   }
+  // Mete yon foto premye nan foto kont lan (li vin sous kouvèti otomatik la)
+  const useForCover = (k) => {
+    const own = photos.filter((p) => p.id !== AUTO_ID);
+    const chosen = photos[k];
+    rebuildCover([chosen, ...own.filter((p) => p.id !== chosen.id)]);
+  };
   const movePhoto = (k, to) =>
     setPhotos((list) => {
       const next = [...list];
@@ -254,7 +287,15 @@ function AccountForm({ initial, onClose }) {
     setBusy(true);
     setError("");
     try {
-      await api.saveAccount({ id: initial?.id, data, secret, photos });
+      let list = photos;
+      if (autoCover) {
+        setProgress("Ap fè kouvèti a…");
+        list = await withCover(photos);
+        setProgress("");
+      } else {
+        list = photos.filter((p) => p.id !== AUTO_ID);
+      }
+      await api.saveAccount({ id: initial?.id, data, secret, photos: list });
       toast(initial?.id ? "Kont lan modifye." : "Kont lan ajoute sou sit la.");
       onClose();
     } catch (err) {
@@ -272,14 +313,49 @@ function AccountForm({ initial, onClose }) {
           {progress && <span className="flex items-center gap-1.5 text-xs text-white/60"><Spinner size={12} /> {progress}</span>}
         </div>
         <p className="mb-2 text-xs text-white/45">
-          Mete foto tout sa ki nan kont lan: skin, bundle, zam, pèsonaj, emote… Premye foto a se kouvèti a. Kliyan an wè tout yo ak bouton "Wè tout".
-          Pa mete foto ki montre imel oswa modpas la.
+          Mete foto tout sa ki nan kont lan: skin, bundle, zam, pèsonaj, emote… Kliyan an wè tout yo ak bouton "Wè tout".
+          Pa mete foto ki montre imel, modpas oswa nimewo telefòn.
         </p>
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/25 bg-gradient-to-r from-red-600/15 to-amber-400/10 p-3">
+          <label className="flex flex-1 items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={autoCover}
+              onChange={(e) => {
+                setAutoCover(e.target.checked);
+                if (e.target.checked) rebuildCover();
+                else setPhotos((list) => list.filter((p) => p.id !== AUTO_ID));
+              }}
+              className="mt-0.5 h-4 w-4 accent-brand"
+            />
+            <span>
+              <b>✨ Kouvèti otomatik Malice</b>
+              <span className="block text-xs text-white/55">
+                Sit la fè kouvèti a poukont li ak premye foto ou mete a (ekran pwofil la), rang lan, nivo a ak pri a.
+              </span>
+            </span>
+          </label>
+          {autoCover && photos.some((p) => p.id !== AUTO_ID) && (
+            <button type="button" onClick={() => rebuildCover()} disabled={!!progress} className="btn-ghost !px-3 !py-1.5 text-xs">
+              Refè kouvèti a
+            </button>
+          )}
+        </div>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {photos.map((p, k) => (
             <div key={p.id} className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-white/10">
               <img src={p.image} alt={`Foto ${k + 1}`} className="h-full w-full object-cover" />
-              {k === 0 ? (
+              {p.id === AUTO_ID ? (
+                <span className="chip absolute bottom-1 left-1 bg-gradient-to-r from-red-600 to-amber-500 text-white">✨ Kouvèti otomatik</span>
+              ) : autoCover ? (
+                k === 1 ? (
+                  <span className="chip absolute bottom-1 left-1 bg-black/70 text-white">Sous kouvèti a</span>
+                ) : (
+                  <button type="button" onClick={() => useForCover(k)} className="chip absolute bottom-1 left-1 bg-black/70 text-white hover:bg-red-600">
+                    Sèvi pou kouvèti
+                  </button>
+                )
+              ) : k === 0 ? (
                 <span className="chip absolute bottom-1 left-1 bg-red-600 text-white">Kouvèti</span>
               ) : (
                 <button type="button" onClick={() => movePhoto(k, 0)} className="chip absolute bottom-1 left-1 bg-black/70 text-white hover:bg-red-600">
@@ -287,7 +363,7 @@ function AccountForm({ initial, onClose }) {
                 </button>
               )}
               <div className="absolute right-1 top-1 flex gap-1">
-                {k > 0 && (
+                {k > (autoCover ? 2 : 0) && (
                   <button type="button" onClick={() => movePhoto(k, k - 1)} className="rounded-md bg-black/70 p-1" aria-label="Mete l anvan">
                     <ArrowUp size={12} className="-rotate-90" />
                   </button>
