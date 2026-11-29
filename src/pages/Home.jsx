@@ -9,6 +9,35 @@ import { currentSearch, linkProps, navigate, useLocation } from "../lib/router.j
 import { discount, money } from "../lib/format.js";
 import AccountCard, { PriceTag } from "../components/AccountCard.jsx";
 import { Cover, PageLoader, SectionTitle } from "../components/ui.jsx";
+import { LOGO_URL } from "../config.js";
+
+// Premye bànyè a: logo Malice Store
+function BrandSlide() {
+  return (
+    <div className="relative h-[300px] overflow-hidden rounded-3xl border border-red-500/30 bg-[#0a0506] sm:h-[340px]">
+      <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_80%_50%,rgba(220,20,40,.45),transparent_70%),radial-gradient(40%_60%_at_10%_100%,rgba(123,77,255,.35),transparent_70%)]" />
+      <img
+        src={LOGO_URL}
+        alt="Logo Malice Store"
+        className="absolute -right-10 top-1/2 h-[280px] w-[280px] -translate-y-1/2 rounded-full opacity-40 shadow-[0_0_80px_rgba(239,35,60,.6)] sm:right-10 sm:h-[300px] sm:w-[300px] sm:opacity-100"
+      />
+      <div className="relative flex h-full max-w-xl flex-col justify-end p-5 sm:justify-center sm:p-10">
+        <span className="chip mb-3 w-fit bg-red-600 text-white">KONT FREE FIRE</span>
+        <h1 className="text-3xl font-black leading-none tracking-tight sm:text-5xl">
+          MALICE <span className="text-red-500">STORE</span>
+        </h1>
+        <p className="mt-3 max-w-md text-sm text-white/75 sm:text-base">
+          Kont Free Fire verifye. Peye ak MonCash, NatCash oswa Wallet ou. Chak kont vann yon sèl fwa.
+        </p>
+        <div className="mt-5">
+          <button onClick={() => navigate("/#kont")} className="btn !bg-red-600 !px-6 !py-3 text-white shadow-[0_8px_24px_-8px_rgba(239,35,60,.8)] hover:!bg-red-700">
+            Gade kont yo
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const RANK_TILES = [
   { rank: "Grandmaster", icon: Crown, color: "text-amber-300" },
@@ -34,7 +63,7 @@ function Hero({ items }) {
   const off = discount(a.price, a.oldPrice);
   return (
     <section className="relative mx-auto max-w-6xl px-4 pt-5" aria-roledescription="carousel">
-      <a
+      {a.brand ? <BrandSlide /> : <a
         {...linkProps(`/kont/${a.id}`)}
         className="relative block h-[300px] overflow-hidden rounded-3xl border border-white/10 sm:h-[340px]"
       >
@@ -55,20 +84,20 @@ function Hero({ items }) {
             <PriceTag price={a.price} oldPrice={a.oldPrice} large />
           </div>
         </div>
-      </a>
+      </a>}
       {n > 1 && (
         <>
           <button
             onClick={() => setI((i - 1 + n) % n)}
             className="absolute left-1 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-ink-700 text-white/80 shadow-lg hover:text-white sm:flex"
-            aria-label="Kont anvan"
+            aria-label="Bànyè anvan"
           >
             <ChevronLeft size={18} />
           </button>
           <button
             onClick={() => setI((i + 1) % n)}
             className="absolute right-1 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-ink-700 text-white/80 shadow-lg hover:text-white sm:flex"
-            aria-label="Pwochen kont"
+            aria-label="Pwochen bànyè"
           >
             <ChevronRight size={18} />
           </button>
@@ -77,7 +106,7 @@ function Hero({ items }) {
               <button
                 key={x.id}
                 onClick={() => setI(k)}
-                aria-label={`Montre kont ${k + 1}`}
+                aria-label={`Montre bànyè ${k + 1}`}
                 className={`h-2 rounded-full transition-all ${k === i % n ? "w-6 bg-brand" : "w-2 bg-white/30"}`}
               />
             ))}
@@ -144,7 +173,7 @@ export default function Home() {
   if (!accounts) return <PageLoader />;
 
   const featured = accounts.filter((a) => a.featured).slice(0, 5);
-  const heroItems = featured.length ? featured : accounts.slice(0, 3);
+  const heroItems = [{ id: "brand", brand: true }, ...(featured.length ? featured : accounts.slice(0, 3))];
   const hot = accounts.filter((a) => a.hot || a.oldPrice > a.price).slice(0, 10);
   const hasFilter = Boolean(q || rank || max);
 

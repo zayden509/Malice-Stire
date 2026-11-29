@@ -1,5 +1,7 @@
 /* ============ KONFIGIRASYON MALICE STORE ============ */
 
+import logo from "./assets/logo.jpg";
+
 export const SITE_NAME = "Malice Store";
 
 // Lajan pri yo afiche ak li (HTG, USD…)
@@ -10,9 +12,8 @@ export const CURRENCY = "HTG";
 // Kite l vid si ou pa vle bouton WhatsApp la parèt.
 export const WHATSAPP_NUMBER = "";
 
-// Logo a: mete fichye a nan dosye public/ (egzanp public/logo.png) epi ekri "/logo.png".
-// Kite l vid pou sèvi ak logo flanm nan.
-export const LOGO_URL = "";
+// Logo a: pou chanje l, ranplase fichye src/assets/logo.jpg (yon imaj kare).
+export const LOGO_URL = logo;
 
 // Bouton "Kontinye ak Google". Li mache sèlman lè Google aktive nan Firebase
 // (Authentication → Mode de connexion → Google) e domèn sit la otorize.

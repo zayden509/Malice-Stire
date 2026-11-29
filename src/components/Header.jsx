@@ -10,7 +10,7 @@ export function Logo() {
   return (
     <a {...linkProps("/")} className="flex shrink-0 items-center gap-2" aria-label="Malice Store, paj akèy">
       {LOGO_URL ? (
-        <img src={LOGO_URL} alt="" className="h-9 w-9 rounded-xl object-cover" />
+        <img src={LOGO_URL} alt="" className="h-10 w-10 rounded-full object-cover ring-2 ring-red-500/60" />
       ) : (
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand shadow-[0_6px_20px_-6px_rgba(123,77,255,.9)]">
           <Flame size={20} fill="currentColor" />
