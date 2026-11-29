@@ -112,9 +112,11 @@ export function cleanPayments(methods) {
     .filter((m) => m.name);
 }
 
+// Mwayen peman pa defo (admin nan ka chanje yo nan Panèl admin → Peman).
+// MonCash rete etenn jiskaske gen yon nimewo.
 export const DEFAULT_PAYMENTS = [
-  { id: "moncash", name: "MonCash", number: "", holder: "", instructions: "Voye kòb la sou nimewo a, epi kopye ID tranzaksyon an.", active: true },
-  { id: "natcash", name: "NatCash", number: "", holder: "", instructions: "Voye kòb la sou nimewo a, epi kopye ID tranzaksyon an.", active: true },
+  { id: "natcash", name: "NatCash", number: "+509 4120 8725", holder: "uknow", instructions: "Voye kòb la sou nimewo a, epi kopye ID tranzaksyon an.", active: true },
+  { id: "moncash", name: "MonCash", number: "", holder: "", instructions: "Voye kòb la sou nimewo a, epi kopye ID tranzaksyon an.", active: false },
 ];
 
 export const sortNewest = (list) => [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));

@@ -14,7 +14,7 @@ window.confirm = () => true;
 window.prompt = (_message, fallback = "") => fallback;
 
 export const DEMO_ADMIN = "admin@malice.store";
-const KEY = "malice-preview-v9";
+const KEY = "malice-preview-v10";
 const TAKEN = "Yon lòt moun fenk rezève kont sa a. Chwazi yon lòt kont.";
 const EXPIRED = "Tan rezèvasyon an fini e yon lòt moun pran kont lan. Chwazi yon lòt kont.";
 const USED_REF = "ID tranzaksyon sa a deja itilize. Tcheke l epi eseye ankò.";
@@ -97,7 +97,7 @@ function seed() {
     refs: {},
     users: [{ uid: "u-admin", email: DEMO_ADMIN, name: "Admin", password: "admin123", balance: 0 }],
     session: null,
-    payments: DEFAULT_PAYMENTS.map((m) => ({ ...m, number: m.id === "moncash" ? "+509 3700 0000" : "+509 4400 0000", holder: "Malice Store" })),
+    payments: DEFAULT_PAYMENTS,
   };
 }
 
@@ -427,7 +427,7 @@ export async function askAssistant(messages, image) {
   const list = sortNewest(state.accounts.filter((a) => isBuyable(a))).sort((a, b) => a.price - b.price);
   const cards = (arr) => arr.map((a) => ({ type: "account", id: a.id }));
   if (image) {
-    return { reply: "📷 Mwen wè resi a (egzanp):\n- ID tranzaksyon: **8841203556**\n- Montan: **5 000 HTG**\n- Voye bay: **+509 3700 0000**\n\nKopye ID a sou paj peman an. Se admin nan ki ap konfime peman an.", actions: [] };
+    return { reply: "📷 Mwen wè resi a (egzanp):\n- ID tranzaksyon: **8841203556**\n- Montan: **5 000 HTG**\n- Voye bay (NatCash): **+509 4120 8725**\n\nKopye ID a sou paj peman an. Se admin nan ki ap konfime peman an.", actions: [] };
   }
   const budget = Number((q.match(/\d[\d\s.]*/) || [""])[0].replace(/[\s.]/g, ""));
   if (budget > 0) {
