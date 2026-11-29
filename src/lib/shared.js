@@ -1,10 +1,15 @@
-// Ti zouti ki sèvi ni ak Firebase ni ak mòd demo a.
+// Ti zouti ak règ ki pataje ant paj yo ak Firebase.
+
+import { DEPOSIT_MAX, DEPOSIT_MIN, RESERVATION_MINUTES } from "../config.js";
 
 export class UserError extends Error {}
+
+// Kont yo: available → reserved (kliyan an gen 30 min pou l peye) → pending (peye, admin ap verifye) → sold
 
 export const STATUS = {
   available: "available",
   reserved: "reserved",
+  pending: "pending",
   sold: "sold",
 };
 
@@ -47,9 +52,32 @@ export function cleanSecret(input) {
   return { login, password, notes: String(input.notes || "").trim().slice(0, 500) };
 }
 
+export const reservationEnds = (account) => (account?.reservedAt || 0) + RESERVATION_MINUTES * 60_000;
+
+// Yon kont rezève ki poko peye apre 30 minit vin disponib ankò
+export const isReservationOver = (account, now = Date.now()) =>
+  account?.status === STATUS.reserved && now > reservationEnds(account);
+
+export const isBuyable = (account, now = Date.now()) =>
+  account?.status === STATUS.available || isReservationOver(account, now);
+
+// Menm fòmil ak refKeyFor nan firestore.rules
+export const refKeyFor = (methodId, reference) =>
+  `${methodId}_${String(reference).toUpperCase().replace(/[^A-Z0-9]/g, "")}`;
+
+export function cleanDepositAmount(amount) {
+  const n = Math.round(Number(amount));
+  if (!Number.isFinite(n) || n < DEPOSIT_MIN || n > DEPOSIT_MAX) {
+    throw new UserError(`Montan an dwe ant ${DEPOSIT_MIN} ak ${DEPOSIT_MAX.toLocaleString("fr-FR")}.`);
+  }
+  return n;
+}
+
 export function cleanOrderInput({ reference, senderPhone }) {
   const ref = String(reference || "").trim();
-  if (ref.length < 3 || ref.length > 60) throw new UserError("Mete nimewo tranzaksyon an (ID peman an).");
+  if (ref.length < 3 || ref.length > 60 || !/[A-Za-z0-9]{3}/.test(ref.replace(/[^A-Za-z0-9]/g, ""))) {
+    throw new UserError("Mete nimewo tranzaksyon an (ID peman an).");
+  }
   const phone = String(senderPhone || "").replace(/[^\d+]/g, "").slice(0, 30);
   if (phone.replace(/\D/g, "").length < 8) throw new UserError("Mete nimewo telefòn ki voye kòb la.");
   return { reference: ref, senderPhone: phone };

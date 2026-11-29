@@ -6,13 +6,28 @@ export const SITE_NAME = "Malice Store";
 export const CURRENCY = "HTG";
 
 // Nimewo WhatsApp sipò a ak kòd peyi a, san "+" ni espas (egzanp: "50937000000").
+// Bouton WhatsApp la parèt sou sit la, e kliyan yo ka avèti w apre yo fin peye.
 // Kite l vid si ou pa vle bouton WhatsApp la parèt.
 export const WHATSAPP_NUMBER = "";
 
+// Logo a: mete fichye a nan dosye public/ (egzanp public/logo.png) epi ekri "/logo.png".
+// Kite l vid pou sèvi ak logo flanm nan.
+export const LOGO_URL = "";
+
+// Bouton "Kontinye ak Google". Li mache sèlman lè Google aktive nan Firebase
+// (Authentication → Mode de connexion → Google) e domèn sit la otorize.
+export const GOOGLE_LOGIN = true;
+
+// Konbyen minit kliyan an genyen pou l peye apre l klike "Achte".
+// ⚠ Si w chanje l, chanje l tou nan firebase/firestore.rules (duration.value(30, 'm')).
+export const RESERVATION_MINUTES = 30;
+
+// Depo Wallet minimòm ak maksimòm (menm valè ak règ yo)
+export const DEPOSIT_MIN = 50;
+export const DEPOSIT_MAX = 500000;
+
 // Baz done Firebase: Firebase console → ⚙️ Project settings → General → Your apps →
 // SDK setup and configuration → Config. Kopye valè yo isit la.
-// Si apiKey vid, sit la mache an MÒD DEMO: tout bagay sere nan navigatè a sèlman,
-// pou w ka wè kijan sit la ye anvan w konfigire Firebase.
 export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDlW1yQK4zad2bX9vIOW6zR9HK5FwDQll0",
   authDomain: "malice-store-46cec.firebaseapp.com",

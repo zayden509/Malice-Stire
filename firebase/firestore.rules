@@ -2,66 +2,127 @@ rules_version = '2';
 
 // Règ sekirite Malice Store.
 //
-// 1. Imel ak modpas kont yo (accountSecrets) se admin SÈLMAN ki ka li yo.
-// 2. Kliyan an resevwa aksè a sèlman lè admin nan valide kòmand lan: admin nan
-//    kopye imel/modpas la nan kòmand lan, e se mèt kòmand lan sèlman ki ka li l.
-// 3. Yon kont pa ka vann 2 fwa: pou kreye yon kòmand, kont lan dwe "available",
-//    epi nan menm operasyon an li vin "reserved" pou kliyan sa a. Yon kont "reserved"
-//    oswa "sold" pa ka rezève ankò, e li disparèt sou sit la.
+// Etap yon acha:
+//   1. Kliyan an klike "Achte": kòmand lan kreye ("awaiting_payment") epi kont lan vin "reserved"
+//      pou li pandan 30 minit. Apre 30 minit san peman, nenpòt lòt kliyan ka rezève l.
+//   2. Kliyan an peye (MonCash/NatCash ak foto prèv, oswa ak balans Wallet li): kòmand lan vin
+//      "pending", kont lan vin "pending" (bloke jiskaske admin nan deside).
+//   3. Admin nan valide (kont lan "sold", kliyan an resevwa imel/modpas la) oswa rejte (kont lan
+//      retounen "available"; si l te peye ak Wallet, admin nan ranbouse l).
+//
+// - Imel ak modpas kont yo (accountSecrets) se admin SÈLMAN ki ka li yo.
+// - Menm ID tranzaksyon an pa ka sèvi 2 fwa (koleksyon refs).
+// - Balans Wallet la chanje sèlman pa admin, oswa lè kliyan an peye yon kòmand (pri egzak la).
+//
+// ⚠ 30 minit lan ekri 2 fwa isit la (fonksyon reservationOver) e nan src/config.js.
 service cloud.firestore {
   match /databases/{db}/documents {
 
     function signedIn() { return request.auth != null; }
-    function isAdmin() {
-      return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
-    }
-    function orderAfter(orderId) { return getAfter(/databases/$(db)/documents/orders/$(orderId)).data; }
-    function accountBefore(accountId) { return get(/databases/$(db)/documents/accounts/$(accountId)).data; }
-    function accountAfter(accountId) { return getAfter(/databases/$(db)/documents/accounts/$(accountId)).data; }
+    function me() { return request.auth.uid; }
+    function doc(c, id) { return /databases/$(db)/documents/$(c)/$(id); }
+    function isAdmin() { return signedIn() && exists(doc('admins', me())); }
     function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function before(c, id) { return get(doc(c, id)).data; }
+    function after(c, id) { return getAfter(doc(c, id)).data; }
 
-    // Lis admin yo: kreye yon dokiman admins/{uid} nan konsòl Firebase la.
+    // Rezèvasyon yon kont ekspire apre 30 minit si kliyan an pa t peye
+    function reservationOver(acc) {
+      return acc.status == 'reserved' && request.time > acc.reservedAt + duration.value(30, 'm');
+    }
+    function canReserve(acc) { return acc.status == 'available' || reservationOver(acc); }
+
+    // ID tranzaksyon an, san espas ni tiré, an majiskil: "moncash_ABC123"
+    function refKeyFor(methodId, reference) {
+      return methodId + '_' + reference.upper().replace('[^A-Z0-9]', '');
+    }
+    // Referans lan te pa janm itilize, e li anrejistre nan menm operasyon an
+    function freshRef(key) {
+      return !exists(doc('refs', key)) && existsAfter(doc('refs', key)) && after('refs', key).uid == me();
+    }
+    function validRef(data) {
+      return data.reference is string && data.reference.size() >= 3 && data.reference.size() <= 60
+        && data.senderPhone is string && data.senderPhone.size() >= 8 && data.senderPhone.size() <= 30
+        && data.methodId is string && data.methodId != 'wallet'
+        && data.refKey == refKeyFor(data.methodId, data.reference)
+        && freshRef(data.refKey);
+    }
+
     match /admins/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && me() == uid;
       allow write: if false;
     }
 
-    // Paramèt piblik (mwayen peman yo)
     match /config/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Kont yo (enfòmasyon piblik sèlman: foto, nivo, pri…)
+    // Kliyan yo ak balans Wallet yo
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && me() == uid);
+      allow create: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'balance', 'createdAt'])
+        && request.resource.data.balance == 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() || walletSpend();
+      allow delete: if false;
+
+      // Kliyan an peye yon kòmand ak balans li: li retire pri egzak kòmand lan, pa yon goud plis
+      function walletSpend() {
+        let orderId = request.resource.data.lastOrderId;
+        return signedIn() && me() == uid
+          && changedOnly(['balance', 'lastOrderId'])
+          && orderId is string
+          && before('orders', orderId).status == 'awaiting_payment'
+          && after('orders', orderId).status == 'pending'
+          && after('orders', orderId).methodId == 'wallet'
+          && after('orders', orderId).uid == uid
+          && request.resource.data.balance == resource.data.balance - after('orders', orderId).price
+          && request.resource.data.balance >= 0;
+      }
+    }
+
+    // Kont Free Fire yo (enfòmasyon piblik sèlman: foto, nivo, pri…)
     match /accounts/{accountId} {
       allow read: if true;
       allow create, delete: if isAdmin();
-      allow update: if isAdmin() || reserving() || releasing();
+      allow update: if isAdmin() || reserving() || paying() || releasing();
 
-      // Kliyan an rezève yon kont disponib nan menm operasyon ak kreyasyon kòmand li a
+      // Etap 1: kliyan an rezève kont lan nan menm operasyon ak kreyasyon kòmand li a
       function reserving() {
         return signedIn()
-          && resource.data.status == 'available'
+          && canReserve(resource.data)
           && changedOnly(['status', 'reservedBy', 'orderId', 'reservedAt'])
           && request.resource.data.status == 'reserved'
-          && request.resource.data.reservedBy == request.auth.uid
+          && request.resource.data.reservedBy == me()
           && request.resource.data.reservedAt == request.time
           && request.resource.data.orderId is string
-          && orderAfter(request.resource.data.orderId).accountId == accountId
-          && orderAfter(request.resource.data.orderId).uid == request.auth.uid
-          && orderAfter(request.resource.data.orderId).status == 'pending';
+          && after('orders', request.resource.data.orderId).accountId == accountId
+          && after('orders', request.resource.data.orderId).uid == me()
+          && after('orders', request.resource.data.orderId).status == 'awaiting_payment';
       }
 
-      // Kliyan an anile pwòp kòmand li a (anvan admin nan valide l): kont lan retounen disponib
+      // Etap 2: kliyan an voye peman an, kont lan bloke jiskaske admin nan deside
+      function paying() {
+        return signedIn()
+          && resource.data.status == 'reserved'
+          && resource.data.reservedBy == me()
+          && changedOnly(['status'])
+          && request.resource.data.status == 'pending'
+          && after('orders', resource.data.orderId).status == 'pending';
+      }
+
+      // Kliyan an anile anvan l peye: kont lan retounen disponib
       function releasing() {
         return signedIn()
           && resource.data.status == 'reserved'
-          && resource.data.reservedBy == request.auth.uid
+          && resource.data.reservedBy == me()
           && changedOnly(['status', 'reservedBy', 'orderId', 'reservedAt'])
           && request.resource.data.status == 'available'
           && request.resource.data.reservedBy == null
           && request.resource.data.orderId == null
-          && orderAfter(resource.data.orderId).status == 'cancelled';
+          && after('orders', resource.data.orderId).status == 'cancelled';
       }
     }
 
@@ -70,41 +131,112 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // Kòmand yo
     match /orders/{orderId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == me());
       allow delete: if isAdmin();
 
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
-             'uid', 'email', 'accountId', 'accountTitle', 'accountImage', 'price',
-             'methodId', 'methodName', 'reference', 'senderPhone', 'status', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending'
+             'uid', 'email', 'accountId', 'accountTitle', 'accountImage', 'price', 'status', 'createdAt'])
+        && request.resource.data.uid == me()
+        && request.resource.data.status == 'awaiting_payment'
         && request.resource.data.createdAt == request.time
-        && request.resource.data.reference is string
-        && request.resource.data.reference.size() >= 3
-        && request.resource.data.reference.size() <= 60
-        && request.resource.data.senderPhone is string
-        && request.resource.data.senderPhone.size() <= 30
         && request.resource.data.accountImage is string
         && request.resource.data.accountImage.size() <= 2048
-        && accountBefore(request.resource.data.accountId).status == 'available'
-        && accountBefore(request.resource.data.accountId).price == request.resource.data.price
-        && accountAfter(request.resource.data.accountId).status == 'reserved'
-        && accountAfter(request.resource.data.accountId).orderId == orderId
-        && accountAfter(request.resource.data.accountId).reservedBy == request.auth.uid;
+        && canReserve(before('accounts', request.resource.data.accountId))
+        && before('accounts', request.resource.data.accountId).price == request.resource.data.price
+        && after('accounts', request.resource.data.accountId).status == 'reserved'
+        && after('accounts', request.resource.data.accountId).orderId == orderId
+        && after('accounts', request.resource.data.accountId).reservedBy == me();
 
-      // Admin nan valide/rejte; kliyan an ka sèlman anile yon kòmand ki an atant
-      allow update: if isAdmin() || (
-        signedIn()
-        && resource.data.uid == request.auth.uid
-        && resource.data.status == 'pending'
-        && changedOnly(['status', 'cancelledAt'])
-        && request.resource.data.status == 'cancelled'
-        && request.resource.data.cancelledAt == request.time
-        && accountAfter(resource.data.accountId).status == 'available'
-      );
+      allow update: if isAdmin() || cancelling() || payingOrder();
+
+      function owner() { return signedIn() && resource.data.uid == me(); }
+
+      // Kliyan an anile yon kòmand li poko peye
+      function cancelling() {
+        let acc = after('accounts', resource.data.accountId);
+        return owner()
+          && resource.data.status == 'awaiting_payment'
+          && changedOnly(['status', 'cancelledAt'])
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.cancelledAt == request.time
+          && (acc.status == 'available' || acc.orderId != orderId);
+      }
+
+      // Kliyan an peye. Kont lan dwe toujou rezève pou kòmand sa a.
+      function payingOrder() {
+        let acc = before('accounts', resource.data.accountId);
+        let d = request.resource.data;
+        return owner()
+          && resource.data.status == 'awaiting_payment'
+          && acc.status == 'reserved' && acc.orderId == orderId && acc.reservedBy == me()
+          && after('accounts', resource.data.accountId).status == 'pending'
+          && d.status == 'pending'
+          && d.paidAt == request.time
+          && d.methodName is string && d.methodName.size() <= 40
+          && (
+            (changedOnly(['status', 'methodId', 'methodName', 'paidAt'])
+              && d.methodId == 'wallet'
+              && after('users', me()).balance == before('users', me()).balance - resource.data.price)
+            ||
+            (changedOnly(['status', 'methodId', 'methodName', 'reference', 'senderPhone', 'refKey', 'paidAt'])
+              && validRef(d)
+              && existsAfter(doc('orderProofs', orderId)))
+          );
+      }
+    }
+
+    // Foto prèv peman yon kòmand
+    match /orderProofs/{orderId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == me());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'image'])
+        && request.resource.data.uid == me()
+        && request.resource.data.image is string
+        && request.resource.data.image.size() <= 900000
+        && before('orders', orderId).uid == me()
+        && before('orders', orderId).status == 'awaiting_payment';
+      allow update, delete: if isAdmin();
+    }
+
+    // ID tranzaksyon ki deja itilize
+    match /refs/{key} {
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == me()
+        && request.resource.data.at == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // Depo Wallet: kliyan an voye kòb, admin nan apwouve epi ajoute l sou balans lan
+    match /deposits/{depositId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == me());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+             'uid', 'email', 'amount', 'methodId', 'methodName', 'reference', 'senderPhone', 'refKey', 'status', 'createdAt'])
+        && request.resource.data.uid == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 50
+        && request.resource.data.amount <= 500000
+        && request.resource.data.methodName is string && request.resource.data.methodName.size() <= 40
+        && validRef(request.resource.data)
+        && existsAfter(doc('depositProofs', depositId));
+      allow update, delete: if isAdmin();
+    }
+
+    match /depositProofs/{depositId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == me());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'image'])
+        && request.resource.data.uid == me()
+        && request.resource.data.image is string
+        && request.resource.data.image.size() <= 900000
+        && after('deposits', depositId).uid == me();
+      allow update, delete: if isAdmin();
     }
   }
 }

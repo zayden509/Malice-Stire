@@ -7,7 +7,10 @@ import Footer from "./components/Footer.jsx";
 import AuthModal from "./components/AuthModal.jsx";
 import Home from "./pages/Home.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
-import Checkout from "./pages/Checkout.jsx";
+import PayPage from "./pages/PayPage.jsx";
+import WalletPage from "./pages/WalletPage.jsx";
+import Faq from "./pages/Faq.jsx";
+import { WhatsAppButton } from "./components/WhatsApp.jsx";
 import Orders from "./pages/Orders.jsx";
 import Admin from "./pages/Admin.jsx";
 
@@ -21,12 +24,16 @@ export default function App() {
   const [toasts, toast] = useToasts();
   const { path } = useLocation();
 
+  const [profile, setProfile] = useState(null);
+
   useEffect(() => api.onUser(setUser), []);
+  // Balans Wallet kliyan an, an tan reyèl
+  useEffect(() => (user ? api.watchProfile(user.uid, setProfile, () => setProfile(null)) : setProfile(null)), [user]);
 
   const openAuth = useCallback((reason, then) => setAuth({ reason, then }), []);
-  const ctx = useMemo(() => ({ user, openAuth, toast }), [user, openAuth, toast]);
+  const ctx = useMemo(() => ({ user, profile, openAuth, toast }), [user, profile, openAuth, toast]);
 
-  // Si admin nan reyafiche yon ancre (#kont, #hot), desann ladan l
+  // Si adrès la gen yon ancre (#kont, #hot), desann ladan l
   useEffect(() => {
     if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth" }), 80);
   }, [path]);
@@ -35,7 +42,9 @@ export default function App() {
   let m;
   if (path === "/") page = <Home />;
   else if ((m = path.match(/^\/kont\/([\w-]+)$/))) page = <AccountPage id={m[1]} />;
-  else if ((m = path.match(/^\/achte\/([\w-]+)$/))) page = <Checkout id={m[1]} />;
+  else if ((m = path.match(/^\/peye\/([\w-]+)$/))) page = <PayPage orderId={m[1]} />;
+  else if (path === "/wallet") page = <WalletPage />;
+  else if (path === "/faq") page = <Faq />;
   else if (path === "/komand") page = <Orders />;
   else if (path === "/admin") page = <Admin />;
   else page = <NotFound />;
@@ -58,6 +67,7 @@ export default function App() {
           then?.();
         }}
       />
+      <WhatsAppButton />
       <Toasts toasts={toasts} />
     </AppCtx.Provider>
   );

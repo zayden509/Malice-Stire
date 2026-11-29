@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Clock, KeyRound, Package } from "lucide-react";
+import { AlertTriangle, Clock, KeyRound, Package, Wallet } from "lucide-react";
 import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
 import { linkProps } from "../lib/router.js";
@@ -33,6 +33,20 @@ function Credentials({ c }) {
   );
 }
 
+// Yon kòmand ki poko peye: li ekspire si kont lan pa rezève pou li ankò
+function AwaitingPayment({ order }) {
+  const [account] = useWatch((cb, e) => api.watchAccount(order.accountId, cb, e), [order.accountId]);
+  const mine = account?.orderId === order.id && account?.status === "reserved";
+  if (account === undefined) return null;
+  return mine ? (
+    <a {...linkProps(`/peye/${order.id}`)} className="btn-primary mt-3 w-full">Kontinye peman an</a>
+  ) : (
+    <p className="mt-3 flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm text-white/60">
+      <Clock size={16} /> Tan rezèvasyon an fini. Kont lan pa rezève pou ou ankò.
+    </p>
+  );
+}
+
 function OrderCard({ order }) {
   const { toast } = useApp();
   const [busy, setBusy] = useState(false);
@@ -58,13 +72,16 @@ function OrderCard({ order }) {
           </div>
           <h3 className="mt-1.5 font-bold">{order.accountTitle}</h3>
           <div className="mt-0.5 text-sm text-white/55">
-            {money(order.price)} · {order.methodName} · ID {order.reference}
+            {money(order.price)}
+            {order.methodName ? ` · ${order.methodName}` : ""}
+            {order.reference ? ` · ID ${order.reference}` : ""}
           </div>
         </div>
-        {order.status === "pending" && (
+        {order.status === "awaiting_payment" && (
           <button onClick={cancel} disabled={busy} className="btn-ghost !px-3 !py-1.5 text-xs">Anile</button>
         )}
       </div>
+      {order.status === "awaiting_payment" && <AwaitingPayment order={order} />}
       {order.status === "pending" && (
         <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
           <Clock size={16} /> Admin nan ap verifye peman ou. Aksè kont lan ap parèt isit la.
@@ -72,7 +89,13 @@ function OrderCard({ order }) {
       )}
       {order.status === "rejected" && (
         <p className="mt-3 rounded-xl bg-hot/10 px-3 py-2 text-sm text-hot">
-          Peman an pa t verifye{order.reason ? `: ${order.reason}` : "."} Kontakte sipò a si ou te peye.
+          Peman an pa t verifye{order.reason ? `: ${order.reason}` : "."}{" "}
+          {order.refunded ? "" : "Kontakte sipò a si ou te peye."}
+        </p>
+      )}
+      {order.status === "rejected" && order.refunded && (
+        <p className="mt-2 flex items-center gap-2 text-sm text-emerald-300">
+          <Wallet size={16} /> {money(order.price)} retounen sou balans Wallet ou.
         </p>
       )}
       {order.status === "validated" && order.credentials && <Credentials c={order.credentials} />}

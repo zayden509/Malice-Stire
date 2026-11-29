@@ -1,5 +1,6 @@
 import { MessageCircle, ShieldCheck } from "lucide-react";
 import { Logo } from "./Header.jsx";
+import { linkProps } from "../lib/router.js";
 import { WHATSAPP_NUMBER } from "../config.js";
 
 export default function Footer() {
@@ -21,6 +22,10 @@ export default function Footer() {
               <MessageCircle size={16} className="text-emerald-300" /> Sipò WhatsApp
             </a>
           )}
+          <div className="flex gap-4">
+            <a {...linkProps("/faq")} className="hover:text-white">FAQ</a>
+            <a {...linkProps("/faq#kondisyon")} className="hover:text-white">Kondisyon</a>
+          </div>
           <p className="text-xs text-white/35">© {new Date().getFullYear()} Malice Store. Free Fire se yon mak Garena; nou pa afilye avèk yo.</p>
         </div>
       </div>

@@ -1,11 +1,41 @@
-import { useMemo, useState } from "react";
-import { Check, Eye, EyeOff, ImagePlus, Lock, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
-import { api, DEMO } from "../backend/index.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Bell, Check, Eye, EyeOff, Image as ImageIcon, ImagePlus, Lock, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
+import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
 import { compressImage } from "../lib/image.js";
 import { ago, money } from "../lib/format.js";
-import { LOGIN_TYPES, RANKS } from "../lib/shared.js";
+import { LOGIN_TYPES, RANKS, isReservationOver } from "../lib/shared.js";
 import { Cover, Modal, PageLoader, Spinner, StatusBadge, useApp } from "../components/ui.jsx";
+
+/* ---------------- Prèv peman ---------------- */
+
+function ProofButton({ kind, id }) {
+  const { toast } = useApp();
+  const [image, setImage] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const open = async () => {
+    setBusy(true);
+    try {
+      const img = await api.getProof(kind, id);
+      if (!img) toast("Pa gen foto prèv.", "error");
+      else setImage(img);
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button onClick={open} disabled={busy} className="btn-ghost !px-3 !py-1.5 text-xs">
+        {busy ? <Spinner size={14} /> : <ImageIcon size={14} />} Wè prèv la
+      </button>
+      <Modal open={!!image} onClose={() => setImage(null)} title="Prèv peman" wide>
+        {image && <img src={image} alt="Prèv peman" className="mx-auto max-h-[75vh] rounded-xl" />}
+      </Modal>
+    </>
+  );
+}
 
 /* ---------------- Kòmand ---------------- */
 
@@ -14,9 +44,14 @@ function OrderRow({ order, account }) {
   const [busy, setBusy] = useState("");
   const act = async (kind) => {
     let reason = "";
-    if (kind === "validate" && !confirm(`Ou verifye ou resevwa ${money(order.price)} sou ${order.methodName} (ID ${order.reference})?\nKliyan an ap wè imel ak modpas kont lan.`)) return;
+    const wallet = order.methodId === "wallet";
+    const what = wallet ? `Kliyan an peye ak balans Wallet li (${money(order.price)}).` : `Ou verifye ou resevwa ${money(order.price)} sou ${order.methodName} (ID ${order.reference})?`;
+    if (kind === "validate" && !confirm(`${what}\nKliyan an ap wè imel ak modpas kont lan.`)) return;
     if (kind === "reject") {
-      reason = prompt("Poukisa w ap rejte kòmand sa a? (kliyan an ap wè l)", "Nou pa jwenn peman an.");
+      reason = prompt(
+        `Poukisa w ap rejte kòmand sa a? (kliyan an ap wè l)${wallet ? "\nKòb la ap retounen sou Wallet li." : ""}`,
+        wallet ? "Kont lan pa disponib ankò." : "Nou pa jwenn peman an.",
+      );
       if (reason === null) return;
     }
     setBusy(kind);
@@ -43,14 +78,15 @@ function OrderRow({ order, account }) {
         <div className="mt-1 font-bold">{order.accountTitle}</div>
         <div className="mt-0.5 grid gap-x-4 text-white/60 sm:grid-cols-2">
           <span>Kliyan: {order.email}</span>
-          <span>{money(order.price)} · {order.methodName}</span>
-          <span>ID tranzaksyon: <b className="text-white">{order.reference}</b></span>
-          <span>Telefòn: <b className="text-white">{order.senderPhone}</b></span>
+          <span>{money(order.price)}{order.methodName ? ` · ${order.methodName}` : ""}</span>
+          {order.reference && <span>ID tranzaksyon: <b className="text-white">{order.reference}</b></span>}
+          {order.senderPhone && <span>Telefòn: <b className="text-white">{order.senderPhone}</b></span>}
         </div>
-        {order.reason && <div className="mt-1 text-xs text-hot">Rezon: {order.reason}</div>}
+        {order.reason && <div className="mt-1 text-xs text-hot">Rezon: {order.reason}{order.refunded ? " (ranbouse sou Wallet)" : ""}</div>}
       </div>
       {order.status === "pending" && (
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {order.methodId !== "wallet" && <ProofButton kind="order" id={order.id} />}
           <button onClick={() => act("validate")} disabled={!!busy} className="btn-primary !bg-emerald-500 hover:!bg-emerald-600">
             {busy === "validate" ? <Spinner /> : <Check size={16} />} Valide
           </button>
@@ -67,7 +103,7 @@ function OrdersTab({ orders, accounts }) {
   const [filter, setFilter] = useState("pending");
   const byId = useMemo(() => Object.fromEntries(accounts.map((a) => [a.id, a])), [accounts]);
   const list = filter === "all" ? orders : orders.filter((o) => o.status === filter);
-  const tabs = [["pending", "An atant"], ["validated", "Valide"], ["rejected", "Rejte"], ["all", "Tout"]];
+  const tabs = [["pending", "Pou verifye"], ["awaiting_payment", "Ap tann peman"], ["validated", "Valide"], ["rejected", "Rejte"], ["all", "Tout"]];
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
@@ -77,12 +113,91 @@ function OrdersTab({ orders, accounts }) {
           </button>
         ))}
       </div>
+      {filter === "awaiting_payment" && (
+        <p className="mb-3 text-xs text-white/45">Kliyan sa yo klike "Achte" men yo poko voye peman. Kont lan libere poukont li apre 30 minit.</p>
+      )}
       {list.length === 0 ? (
         <div className="card py-12 text-center text-white/50">Pa gen kòmand isit la.</div>
       ) : (
         <div className="space-y-3">
           {list.map((o) => (
             <OrderRow key={o.id} order={o} account={byId[o.accountId]} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Depo Wallet ---------------- */
+
+function DepositsTab({ deposits }) {
+  const { toast } = useApp();
+  const [filter, setFilter] = useState("pending");
+  const [busy, setBusy] = useState("");
+  const list = filter === "all" ? deposits : deposits.filter((d) => d.status === filter);
+  const act = async (d, kind) => {
+    let reason = "";
+    if (kind === "approve" && !confirm(`Ou verifye ou resevwa ${money(d.amount)} sou ${d.methodName} (ID ${d.reference})?\nKòb la ap ajoute sou balans ${d.email}.`)) return;
+    if (kind === "reject") {
+      reason = prompt("Poukisa w ap rejte depo sa a? (kliyan an ap wè l)", "Nou pa jwenn peman an.");
+      if (reason === null) return;
+    }
+    setBusy(d.id + kind);
+    try {
+      if (kind === "approve") await api.approveDeposit(d.id);
+      else await api.rejectDeposit(d.id, reason);
+      toast(kind === "approve" ? "Depo a apwouve. Balans kliyan an ajou." : "Depo a rejte.");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      setBusy("");
+    }
+  };
+  const tabs = [["pending", "Pou verifye"], ["approved", "Apwouve"], ["rejected", "Rejte"], ["all", "Tout"]];
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {tabs.map(([k, label]) => (
+          <button key={k} onClick={() => setFilter(k)} className={`btn !px-3 !py-1.5 text-xs ${filter === k ? "bg-white text-ink-900" : "bg-white/[0.06]"}`}>
+            {label} ({k === "all" ? deposits.length : deposits.filter((d) => d.status === k).length})
+          </button>
+        ))}
+      </div>
+      {list.length === 0 ? (
+        <div className="card py-12 text-center text-white/50">Pa gen depo isit la.</div>
+      ) : (
+        <div className="space-y-3">
+          {list.map((d) => (
+            <div key={d.id} className="card flex flex-col gap-3 p-4 text-sm sm:flex-row sm:items-center">
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <StatusBadge status={d.status} />
+                  <span className="text-xs text-white/40">{ago(d.createdAt)}</span>
+                </div>
+                <div className="mt-1 text-lg font-black">{money(d.amount)}</div>
+                <div className="grid gap-x-4 text-white/60 sm:grid-cols-2">
+                  <span>Kliyan: {d.email}</span>
+                  <span>{d.methodName}</span>
+                  <span>ID tranzaksyon: <b className="text-white">{d.reference}</b></span>
+                  <span>Telefòn: <b className="text-white">{d.senderPhone}</b></span>
+                </div>
+                {d.reason && <div className="mt-1 text-xs text-hot">Rezon: {d.reason}</div>}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <ProofButton kind="deposit" id={d.id} />
+                {d.status === "pending" && (
+                  <>
+                    <button onClick={() => act(d, "approve")} disabled={!!busy} className="btn-primary !bg-emerald-500 hover:!bg-emerald-600">
+                      {busy === d.id + "approve" ? <Spinner /> : <Check size={16} />} Apwouve
+                    </button>
+                    <button onClick={() => act(d, "reject")} disabled={!!busy} className="btn-danger">
+                      {busy === d.id + "reject" ? <Spinner /> : <X size={16} />} Rejte
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -263,7 +378,9 @@ function AccountsTab({ accounts }) {
   const { toast } = useApp();
   const [editing, setEditing] = useState(null); // null | "new" | { id, data, secret }
   const [filter, setFilter] = useState("available");
-  const list = filter === "all" ? accounts : accounts.filter((a) => a.status === filter);
+  // Yon rezèvasyon ki ekspire konte kòm disponib
+  const statusOf = (a) => (isReservationOver(a) ? "available" : a.status);
+  const list = filter === "all" ? accounts : accounts.filter((a) => statusOf(a) === filter);
 
   const edit = async (a) => {
     try {
@@ -283,13 +400,13 @@ function AccountsTab({ accounts }) {
     }
   };
 
-  const tabs = [["available", "Disponib"], ["reserved", "Rezève"], ["sold", "Vandi"], ["all", "Tout"]];
+  const tabs = [["available", "Disponib"], ["reserved", "Rezève"], ["pending", "Peye (pou verifye)"], ["sold", "Vandi"], ["all", "Tout"]];
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {tabs.map(([k, label]) => (
           <button key={k} onClick={() => setFilter(k)} className={`btn !px-3 !py-1.5 text-xs ${filter === k ? "bg-white text-ink-900" : "bg-white/[0.06]"}`}>
-            {label} ({k === "all" ? accounts.length : accounts.filter((a) => a.status === k).length})
+            {label} ({k === "all" ? accounts.length : accounts.filter((a) => statusOf(a) === k).length})
           </button>
         ))}
         <button onClick={() => setEditing("new")} className="btn-primary ml-auto">
@@ -304,7 +421,7 @@ function AccountsTab({ accounts }) {
             <div key={a.id} className="card overflow-hidden">
               <div className="relative aspect-video">
                 <Cover account={a} />
-                <div className="absolute left-2 top-2"><StatusBadge status={a.status} /></div>
+                <div className="absolute left-2 top-2"><StatusBadge status={statusOf(a) === "pending" ? "paid" : statusOf(a)} /></div>
               </div>
               <div className="p-3">
                 <div className="line-clamp-1 text-sm font-semibold">{a.title}</div>
@@ -386,6 +503,57 @@ function PaymentsTab({ payments }) {
   );
 }
 
+/* ---------------- Avi: son + notifikasyon lè gen nouvo travay ---------------- */
+
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.18].forEach((t) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.25, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.15);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + t);
+      o.stop(ctx.currentTime + t + 0.16);
+    });
+  } catch {
+    /* navigatè a pa sipòte son */
+  }
+}
+
+function useNewWorkAlert(count) {
+  const last = useRef(null);
+  useEffect(() => {
+    if (count === null) return;
+    document.title = count ? `(${count}) Admin · Malice Store` : "Malice Store";
+    if (last.current !== null && count > last.current) {
+      beep();
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("Malice Store", { body: "Gen yon nouvo kòmand oswa depo pou verifye.", icon: "/favicon.svg" });
+      }
+    }
+    last.current = count;
+  }, [count]);
+  useEffect(() => () => (document.title = "Malice Store"), []);
+}
+
+function NotifyButton() {
+  const supported = typeof window !== "undefined" && "Notification" in window;
+  const [perm, setPerm] = useState(supported ? Notification.permission : "denied");
+  if (!supported || perm === "granted") return null;
+  return (
+    <button
+      onClick={async () => setPerm(await Notification.requestPermission())}
+      className="btn-ghost text-xs"
+      disabled={perm === "denied"}
+    >
+      <Bell size={14} /> {perm === "denied" ? "Notifikasyon bloke" : "Aktive notifikasyon"}
+    </button>
+  );
+}
+
 /* ---------------- Paj admin lan ---------------- */
 
 export default function Admin() {
@@ -393,37 +561,47 @@ export default function Admin() {
   const isAdmin = !!user?.isAdmin;
   const [accounts, accErr] = useWatch(isAdmin ? (cb, e) => api.watchAllAccounts(cb, e) : null, [isAdmin]);
   const [orders, ordErr] = useWatch(isAdmin ? (cb, e) => api.watchAllOrders(cb, e) : null, [isAdmin]);
+  const [deposits, depErr] = useWatch(isAdmin ? (cb, e) => api.watchAllDeposits(cb, e) : null, [isAdmin]);
   const [payments] = useWatch(isAdmin ? (cb) => api.watchPayments(cb) : null, [isAdmin]);
   const [tab, setTab] = useState("orders");
+  const pending = orders ? orders.filter((o) => o.status === "pending").length : 0;
+  const pendingDeposits = deposits ? deposits.filter((d) => d.status === "pending").length : 0;
+  useNewWorkAlert(orders && deposits ? pending + pendingDeposits : null);
 
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center text-white/60">
         <Shield className="mx-auto mb-3 text-white/30" size={40} />
         Paj sa a se pou admin sèlman.
-        {DEMO && <p className="mt-2 text-xs">Nan mòd demo a, konekte ak admin@malice.store / admin123.</p>}
       </div>
     );
   }
-  const err = accErr || ordErr;
+  const err = accErr || ordErr || depErr;
   if (err) return <div className="py-20 text-center text-hot">{err.message}</div>;
-  if (!accounts || !orders || !payments) return <PageLoader />;
+  if (!accounts || !orders || !deposits || !payments) return <PageLoader />;
 
-  const pending = orders.filter((o) => o.status === "pending").length;
   const revenue = orders.filter((o) => o.status === "validated").reduce((s, o) => s + (o.price || 0), 0);
   const stats = [
     ["Kont disponib", accounts.filter((a) => a.status === "available").length],
-    ["Kòmand an atant", pending],
+    ["Pou verifye", pending + pendingDeposits],
     ["Kont vandi", accounts.filter((a) => a.status === "sold").length],
     ["Lavant total", money(revenue)],
   ];
-  const tabs = [["orders", `Kòmand${pending ? ` (${pending})` : ""}`], ["accounts", "Kont yo"], ["payments", "Mwayen peman"]];
+  const tabs = [
+    ["orders", `Kòmand${pending ? ` (${pending})` : ""}`],
+    ["deposits", `Depo${pendingDeposits ? ` (${pendingDeposits})` : ""}`],
+    ["accounts", "Kont yo"],
+    ["payments", "Peman"],
+  ];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
-      <h1 className="mb-5 flex items-center gap-2 text-2xl font-black">
-        <Shield size={24} className="text-brand-400" /> Panèl admin
-      </h1>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-center gap-2 text-2xl font-black">
+          <Shield size={24} className="text-brand-400" /> Panèl admin
+        </h1>
+        <NotifyButton />
+      </div>
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map(([label, value]) => (
           <div key={label} className="card p-4">
@@ -432,18 +610,19 @@ export default function Admin() {
           </div>
         ))}
       </div>
-      <div className="mb-5 flex gap-1 rounded-xl bg-ink-800 p-1">
+      <div className="no-scrollbar mb-5 flex gap-1 overflow-x-auto rounded-xl bg-ink-800 p-1">
         {tabs.map(([k, label]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === k ? "bg-brand text-white" : "text-white/60 hover:text-white"}`}
+            className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === k ? "bg-brand text-white" : "text-white/60 hover:text-white"}`}
           >
             {label}
           </button>
         ))}
       </div>
       {tab === "orders" && <OrdersTab orders={orders} accounts={accounts} />}
+      {tab === "deposits" && <DepositsTab deposits={deposits} />}
       {tab === "accounts" && <AccountsTab accounts={accounts} />}
       {tab === "payments" && <PaymentsTab key={JSON.stringify(payments)} payments={payments} />}
     </div>

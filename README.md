@@ -6,22 +6,28 @@ Sit pou vann kont Free Fire. React + Vite + Tailwind + Firebase.
 
 1. **Admin nan ajoute yon kont** (Panèl admin → Kont yo → Ajoute yon kont): foto, nivo, rang, skin, pri,
    epi **imel ak modpas kont lan**. Imel/modpas la sere apa (`accountSecrets`), se admin sèlman ki ka li l.
-2. **Kliyan an chwazi yon kont epi peye** (MonCash, NatCash, oswa lòt mwayen admin nan mete). Li antre ID
-   tranzaksyon an ak nimewo ki voye kòb la.
-3. Depi kòmand lan voye, **kont lan rezève pou kliyan sa a epi li disparèt sou sit la**. Pèsonn pa ka achte l ankò.
-4. **Admin nan wè kòmand lan** (Panèl admin → Kòmand), verifye peman an, epi:
+2. **Kliyan an klike "Achte"**: kont lan rezève pou li pandan **30 minit** epi li disparèt sou sit la.
+   Si l pa peye nan 30 minit, kont lan retounen sou sit la poukont li.
+3. **Kliyan an peye**:
+   - ak MonCash/NatCash (oswa lòt mwayen admin nan mete): ID tranzaksyon + nimewo + **foto prèv** obligatwa.
+     Menm ID tranzaksyon an pa ka sèvi 2 fwa.
+   - oswa ak **balans Wallet** li.
+   Apre sa, yon bouton WhatsApp pèmèt li avèti admin nan.
+4. **Admin nan verifye** (Panèl admin → Kòmand, ak "Wè prèv la"). Panèl la sonnen lè gen nouvo travay.
    - **Valide** → kont lan vin "Vandi", kliyan an wè imel ak modpas la nan "Kòmand mwen".
-   - **Rejte** → kont lan retounen disponib sou sit la.
-5. Kliyan an ka anile kòmand li tank admin nan poko valide l.
+   - **Rejte** → kont lan retounen disponib sou sit la; si kliyan an te peye ak Wallet, kòb la retounen sou balans li.
+5. **Wallet**: kliyan an mete kòb (ID tranzaksyon + foto prèv), admin nan apwouve l nan Panèl admin → Depo.
 
 Règ sekirite Firestore yo (`firebase/firestore.rules`) garanti sa sou sèvè a. Menm si yon moun modifye
 sit la, li pa ka li modpas yo, achte yon kont 2 fwa, chanje pri a, ni valide pwòp kòmand li.
 Tès yo: `npm run test:rules` (bezwen Java).
 
-## Mòd demo
+## Paramèt (src/config.js)
 
-Si `FIREBASE_CONFIG.apiKey` vid nan `src/config.js`, sit la mache an **mòd demo**: done yo sere nan
-navigatè a sèlman (pa pataje). Admin demo: `admin@malice.store` / `admin123`.
+- `WHATSAPP_NUMBER`: nimewo sipò a (bouton WhatsApp + avi apre peman).
+- `LOGO_URL`: logo ou (mete fichye a nan `public/`).
+- `GOOGLE_LOGIN`: bouton "Kontinye ak Google" (aktive Google nan Firebase → Authentication).
+- `RESERVATION_MINUTES`: tan pou peye (chanje l tou nan `firebase/firestore.rules`).
 
 ## Mete sit la an liy
 
@@ -32,7 +38,7 @@ navigatè a sèlman (pa pataje). Admin demo: `admin@malice.store` / `admin123`.
 5. **Project settings → Your apps → Web app**: kopye config la nan `FIREBASE_CONFIG` nan `src/config.js`.
 6. Deplwaye sou Vercel (enpòte depo a, Vercel detekte Vite poukont li).
 7. **Vin admin**: kreye yon kont sou sit la, ale nan Firebase → Authentication, kopye **User UID** ou.
-   Nan Firestore, kreye koleksyon `admins`, ak yon dokiman ki gen ID = UID ou (san okenn chan).
+   Nan Firestore, kreye koleksyon `admins`, ak yon dokiman ki gen ID = UID ou (chan `role` = `admin`).
    Rekonekte sou sit la: "Panèl admin" ap parèt nan meni an.
 8. Nan Panèl admin → **Mwayen peman**, mete nimewo MonCash/NatCash ou yo.
 
@@ -40,6 +46,10 @@ navigatè a sèlman (pa pataje). Admin demo: `admin@malice.store` / `admin123`.
 
 ```bash
 npm install
-npm run dev
+npm run dev                 # konekte ak Firebase an liy lan
 npm run build
+npm run test:rules          # tès sekirite yo (bezwen Java)
+# Tès lokal san touche vrè done yo:
+npx firebase-tools emulators:start --only auth,firestore
+VITE_EMULATOR=1 npm run dev
 ```

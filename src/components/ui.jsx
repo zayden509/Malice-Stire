@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { Check, Copy, Flame, Loader2, X } from "lucide-react";
+import { Camera, Check, Copy, Flame, Loader2, X } from "lucide-react";
+import { compressImage } from "../lib/image.js";
 import { hueFor } from "../lib/format.js";
 
 /* ---------- Kontèks aplikasyon an: itilizatè, fenèt koneksyon, mesaj ---------- */
@@ -121,7 +122,11 @@ export function CopyButton({ value, label = "Kopye" }) {
 }
 
 const STATUS_STYLE = {
-  pending: ["An atant", "bg-amber-400/15 text-amber-300"],
+  awaiting_payment: ["Ap tann peman", "bg-sky-400/15 text-sky-300"],
+  expired: ["Ekspire", "bg-white/10 text-white/60"],
+  pending: ["An verifikasyon", "bg-amber-400/15 text-amber-300"],
+  approved: ["Apwouve", "bg-emerald-400/15 text-emerald-300"],
+  paid: ["Peye", "bg-amber-400/15 text-amber-300"],
   validated: ["Valide", "bg-emerald-400/15 text-emerald-300"],
   rejected: ["Rejte", "bg-hot/15 text-hot"],
   cancelled: ["Anile", "bg-white/10 text-white/60"],
@@ -147,4 +152,65 @@ export function SectionTitle({ icon: Icon, color = "bg-brand", title, action }) 
       {action}
     </div>
   );
+}
+
+// Chwazi foto ekran peman an (li vin pi piti anvan l voye)
+export function ProofPicker({ value, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <div>
+      {value ? (
+        <div className="relative w-fit">
+          <img src={value} alt="Prèv peman" className="max-h-56 rounded-xl border border-white/10" />
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            className="absolute right-2 top-2 rounded-lg bg-black/70 p-1.5"
+            aria-label="Retire foto a"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      ) : (
+        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-6 text-sm text-white/60 transition hover:border-brand hover:text-white">
+          {busy ? <Spinner /> : <Camera size={20} />} Ajoute foto ekran peman an
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              setBusy(true);
+              setError("");
+              try {
+                onChange(await compressImage(file, 1000));
+              } catch (err) {
+                setError(err.message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        </label>
+      )}
+      {error && <p className="mt-1 text-sm text-hot">{error}</p>}
+    </div>
+  );
+}
+
+// Konbyen tan ki rete (mm:ss) jiska yon moman
+export function useCountdown(until) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!until) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [until]);
+  const left = Math.max(0, (until || 0) - now);
+  const mm = String(Math.floor(left / 60000)).padStart(2, "0");
+  const ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
+  return { left, label: `${mm}:${ss}` };
 }

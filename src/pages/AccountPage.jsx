@@ -4,7 +4,9 @@ import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
 import { linkProps, navigate } from "../lib/router.js";
 import { PriceTag } from "../components/AccountCard.jsx";
-import { Cover, PageLoader, useApp } from "../components/ui.jsx";
+import { Cover, PageLoader, Spinner, useApp } from "../components/ui.jsx";
+import { isBuyable } from "../lib/shared.js";
+import { RESERVATION_MINUTES } from "../config.js";
 
 function Stat({ icon: Icon, label, value }) {
   if (!value && value !== 0) return null;
@@ -20,20 +22,34 @@ function Stat({ icon: Icon, label, value }) {
 
 export default function AccountPage({ id }) {
   const [account, error] = useWatch((cb, onErr) => api.watchAccount(id, cb, onErr), [id]);
-  const { user, openAuth } = useApp();
+  const { user, openAuth, toast } = useApp();
   const [img, setImg] = useState(0);
+  const [busy, setBusy] = useState(false);
 
   if (error) return <div className="py-20 text-center text-hot">{error.message}</div>;
   if (account === undefined) return <PageLoader />;
   if (!account) return <div className="py-24 text-center text-white/60">Kont sa a pa egziste.</div>;
 
-  const mine = account.status === "reserved" && account.reservedBy === user?.uid;
-  const available = account.status === "available";
+  const available = isBuyable(account);
+  const mine = account.status === "reserved" && account.reservedBy === user?.uid && !available;
   const images = account.images || [];
+  const blocked = { sold: "Vandi", pending: "Vandi", reserved: "Rezève" }[account.status];
 
+  // Etap 1: kont lan rezève pou kliyan an, epi li ale peye
+  const reserve = async () => {
+    setBusy(true);
+    try {
+      const orderId = await api.reserveAccount(id);
+      navigate(`/peye/${orderId}`);
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
   const buy = () => {
-    if (user) navigate(`/achte/${id}`);
-    else openAuth("Konekte oswa kreye yon kont pou w ka achte.", () => navigate(`/achte/${id}`));
+    if (user) reserve();
+    else openAuth("Konekte oswa kreye yon kont pou w ka achte.", reserve);
   };
 
   return (
@@ -49,11 +65,9 @@ export default function AccountPage({ id }) {
             ) : (
               <Cover account={account} big />
             )}
-            {!available && (
+            {!available && blocked && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/70">
-                <span className="rounded-xl bg-ink-900 px-5 py-3 text-lg font-black uppercase tracking-widest">
-                  {account.status === "sold" ? "Vandi" : "Rezève"}
-                </span>
+                <span className="rounded-xl bg-ink-900 px-5 py-3 text-lg font-black uppercase tracking-widest">{blocked}</span>
               </div>
             )}
           </div>
@@ -102,12 +116,19 @@ export default function AccountPage({ id }) {
               <PriceTag price={account.price} oldPrice={account.oldPrice} large />
             </div>
             {available ? (
-              <button onClick={buy} className="btn-primary mt-4 w-full !py-3 text-base">Achte kounye a</button>
+              <>
+                <button onClick={buy} disabled={busy} className="btn-primary mt-4 w-full !py-3 text-base">
+                  {busy && <Spinner />} Achte kounye a
+                </button>
+                <p className="mt-2 text-center text-xs text-white/45">
+                  Kont lan ap rezève pou ou pandan {RESERVATION_MINUTES} minit pou w peye.
+                </p>
+              </>
             ) : mine ? (
-              <a {...linkProps("/komand")} className="btn-ghost mt-4 w-full !py-3">Ou rezève kont sa a · Gade kòmand ou</a>
+              <a {...linkProps(`/peye/${account.orderId}`)} className="btn-primary mt-4 w-full !py-3">Ou rezève kont sa a · Peye kounye a</a>
             ) : (
               <div className="mt-4 rounded-xl bg-white/5 py-3 text-center text-sm font-semibold text-white/60">
-                {account.status === "sold" ? "Kont sa a deja vann." : "Yon lòt kliyan rezève kont sa a."}
+                {account.status === "reserved" ? "Yon lòt kliyan rezève kont sa a. Tounen pita." : "Kont sa a deja vann."}
               </div>
             )}
           </div>
@@ -118,7 +139,7 @@ export default function AccountPage({ id }) {
             </p>
             <p className="flex gap-2.5">
               <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-300" />
-              Chak kont vann yon sèl fwa. Depi ou peye, kont lan rezève pou ou epi li disparèt sou sit la.
+              Chak kont vann yon sèl fwa. Depi ou klike "Achte", kont lan rezève pou ou epi li disparèt sou sit la.
             </p>
           </div>
         </div>

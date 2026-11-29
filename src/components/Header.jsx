@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { Flame, LogOut, Package, Search, Shield, User } from "lucide-react";
+import { Flame, HelpCircle, LogOut, Package, Search, Shield, User, Wallet } from "lucide-react";
 import { linkProps, navigate } from "../lib/router.js";
 import { useApp } from "./ui.jsx";
-import { api, DEMO } from "../backend/index.js";
+import { api } from "../backend/index.js";
+import { LOGO_URL } from "../config.js";
+import { money } from "../lib/format.js";
 
 export function Logo() {
   return (
     <a {...linkProps("/")} className="flex shrink-0 items-center gap-2" aria-label="Malice Store, paj akèy">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand shadow-[0_6px_20px_-6px_rgba(123,77,255,.9)]">
-        <Flame size={20} fill="currentColor" />
-      </span>
+      {LOGO_URL ? (
+        <img src={LOGO_URL} alt="" className="h-9 w-9 rounded-xl object-cover" />
+      ) : (
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand shadow-[0_6px_20px_-6px_rgba(123,77,255,.9)]">
+          <Flame size={20} fill="currentColor" />
+        </span>
+      )}
       <span className="text-lg font-black leading-none tracking-tight">
         MALICE<span className="text-brand-400">STORE</span>
       </span>
@@ -44,7 +50,7 @@ function SearchBox({ className = "" }) {
 }
 
 function UserMenu() {
-  const { user, openAuth } = useApp();
+  const { user, profile, openAuth } = useApp();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -55,7 +61,7 @@ function UserMenu() {
 
   if (!user) {
     return (
-      <button onClick={() => openAuth()} className="btn-primary !py-2">
+      <button onClick={() => openAuth()} className="btn-primary !py-2" aria-label="Konekte">
         <User size={16} /> <span className="hidden sm:inline">Konekte</span>
       </button>
     );
@@ -65,7 +71,14 @@ function UserMenu() {
     navigate(to);
   };
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative flex items-center gap-2" ref={ref}>
+      <button
+        onClick={() => navigate("/wallet")}
+        className="flex items-center gap-1.5 rounded-lg bg-black/25 px-2.5 py-1.5 text-xs font-bold hover:bg-black/40"
+        aria-label="Wallet ou"
+      >
+        <Wallet size={14} /> {money(profile?.balance || 0)}
+      </button>
       <button
         onClick={() => setOpen((o) => !o)}
         className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-sm font-bold uppercase"
@@ -82,6 +95,12 @@ function UserMenu() {
           </div>
           <button onClick={() => go("/komand")} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/5">
             <Package size={16} /> Kòmand mwen
+          </button>
+          <button onClick={() => go("/wallet")} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/5">
+            <Wallet size={16} /> Wallet
+          </button>
+          <button onClick={() => go("/faq")} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/5">
+            <HelpCircle size={16} /> Kesyon & kondisyon
           </button>
           {user.isAdmin && (
             <button onClick={() => go("/admin")} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/5">
@@ -107,19 +126,15 @@ export default function Header() {
   const { user } = useApp();
   return (
     <header className="sticky top-0 z-30 bg-brand-700/95 backdrop-blur">
-      {DEMO && (
-        <div className="bg-amber-400 px-4 py-1 text-center text-[11px] font-bold text-ink-900">
-          MÒD DEMO: done yo sere nan navigatè w sèlman. Admin: admin@malice.store / admin123
-        </div>
-      )}
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:gap-5">
         <Logo />
-        <nav className="hidden items-center gap-5 text-sm font-semibold md:flex">
+        <nav className="hidden items-center gap-5 text-sm font-semibold lg:flex">
           <a {...linkProps("/#kont")} className="text-white/85 hover:text-white">Kont Free Fire</a>
           <a {...linkProps("/#hot")} className="flex items-center gap-1 text-white/85 hover:text-white">
             <Flame size={14} className="text-hot" fill="currentColor" /> Hot Deals
           </a>
           {user && <a {...linkProps("/komand")} className="text-white/85 hover:text-white">Kòmand mwen</a>}
+          <a {...linkProps("/faq")} className="text-white/85 hover:text-white">FAQ</a>
           {user?.isAdmin && <a {...linkProps("/admin")} className="text-white/85 hover:text-white">Admin</a>}
         </nav>
         <SearchBox className="ml-auto hidden w-full max-w-xs lg:block" />

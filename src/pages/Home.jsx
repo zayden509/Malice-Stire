@@ -113,7 +113,7 @@ const STEPS = [
 ];
 
 export default function Home() {
-  const [accounts, error] = useWatch((cb, onErr) => api.watchAvailableAccounts(cb, onErr), []);
+  const [accounts, error] = useWatch((cb, onErr) => api.watchListedAccounts(cb, onErr), []);
   const { search } = useLocation();
   const params = new URLSearchParams(search);
   const q = (params.get("q") || "").toLowerCase();
