@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Crown, Expand, Gem, Globe, Images, KeyRound, Lock, ShieldCheck, Shirt, Trophy } from "lucide-react";
+import { Crown, Expand, Gem, Globe, Images, KeyRound, Lock, ShieldCheck, Shirt, Trophy } from "lucide-react";
 import { Lightbox, PhotoGrid, useGallery } from "../components/Gallery.jsx";
 import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
@@ -60,9 +60,6 @@ export default function AccountPage({ id }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
-      <a {...linkProps("/")} className="mb-4 inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white">
-        <ArrowLeft size={16} /> Tounen
-      </a>
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div>
           <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10">

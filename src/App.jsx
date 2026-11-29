@@ -13,6 +13,7 @@ import Faq from "./pages/Faq.jsx";
 import SupportFab from "./components/Assistant.jsx";
 import Orders from "./pages/Orders.jsx";
 import Admin from "./pages/Admin.jsx";
+import PageNav from "./components/PageNav.jsx";
 
 function NotFound() {
   return <div className="py-24 text-center text-white/60">Paj sa a pa egziste.</div>;
@@ -53,7 +54,10 @@ export default function App() {
     <AppCtx.Provider value={ctx}>
       <div className="flex min-h-screen flex-col">
         <Header />
-        <main className="flex-1">{user === undefined ? <PageLoader /> : page}</main>
+        <main className="flex-1">
+          {path !== "/" && <PageNav />}
+          {user === undefined ? <PageLoader /> : page}
+        </main>
         <Footer />
       </div>
       <AuthModal
