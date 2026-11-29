@@ -8,7 +8,7 @@ export const CURRENCY = "HTG";
 // Nimewo WhatsApp sipò a ak kòd peyi a, san "+" ni espas (egzanp: "50937000000").
 // Bouton WhatsApp la parèt sou sit la, e kliyan yo ka avèti w apre yo fin peye.
 // Kite l vid si ou pa vle bouton WhatsApp la parèt.
-export const WHATSAPP_NUMBER = "";
+export const WHATSAPP_NUMBER = "50939395736";
 
 // Logo a: pou chanje l, ranplase fichye src/assets/logo.jpg (yon imaj kare).
 // (Fichye sa a pa enpòte imaj la paske sèvè asistan an li l tou.)
