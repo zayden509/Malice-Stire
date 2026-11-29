@@ -39,19 +39,19 @@ function posterStyle(d) {
 function Brand({ className = "" }) {
   return (
     <div className={className}>
-      <div className="flex items-center gap-3">
-        <img src={LOGO_URL} alt="" className="h-14 w-14 rounded-full ring-2 ring-red-500/70 shadow-[0_0_30px_rgba(239,35,60,.6)] sm:h-16 sm:w-16" />
-        <span className="chip bg-red-600 text-white">KONT FREE FIRE</span>
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <img src={LOGO_URL} alt="" className="h-10 w-10 rounded-full ring-2 ring-red-500/70 shadow-[0_0_30px_rgba(239,35,60,.6)] sm:h-14 sm:w-14 lg:h-16 lg:w-16" />
+        <span className="chip bg-red-600 !text-[9px] text-white sm:!text-[11px]">KONT FREE FIRE</span>
       </div>
-      <h1 className="mt-4 text-3xl font-black leading-none tracking-tight sm:text-5xl">
+      <h1 className="mt-3 text-[22px] font-black leading-none tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl">
         MALICE <span className="text-red-500">STORE</span>
       </h1>
-      <p className="mt-3 max-w-sm text-sm text-white/75 sm:text-base">
+      <p className="mt-2 max-w-sm text-[11px] leading-snug text-white/75 sm:mt-3 sm:text-sm lg:text-base">
         Kont Free Fire verifye. Peye ak MonCash, NatCash oswa Wallet ou. Chak kont vann yon sèl fwa.
       </p>
       <button
         onClick={() => navigate("/#kont")}
-        className="btn mt-5 !bg-red-600 !px-6 !py-3 text-white shadow-[0_8px_24px_-8px_rgba(239,35,60,.8)] hover:!bg-red-700"
+        className="btn mt-3 !bg-red-600 !px-3 !py-2 text-xs text-white shadow-[0_8px_24px_-8px_rgba(239,35,60,.8)] hover:!bg-red-700 sm:mt-5 sm:!px-6 sm:!py-3 sm:text-sm"
       >
         Gade kont yo
       </button>
@@ -128,12 +128,12 @@ export default function PosterHero() {
           ))}
         </div>
 
-        <div className="relative grid items-center gap-2 p-4 sm:p-8 lg:grid-cols-[1fr_1.15fr]">
-          <Brand className="hidden lg:block" />
+        <div className="relative grid grid-cols-[1fr_1.1fr] items-center gap-x-2 gap-y-2 p-4 sm:grid-cols-[1fr_1.15fr] sm:p-8">
+          <Brand className="relative z-20 min-w-0" />
 
           {/* Sèn afich yo */}
           <div
-            className="relative h-[330px] touch-pan-y select-none sm:h-[430px]"
+            className="relative h-[230px] touch-pan-y select-none overflow-hidden sm:h-[360px] lg:h-[430px] lg:overflow-visible"
             style={{ perspective: "1200px" }}
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
@@ -148,7 +148,7 @@ export default function PosterHero() {
                   type="button"
                   onClick={() => (isActive ? setZoom(b.image) : go(k))}
                   aria-label={isActive ? "Wè afich la an gran" : `Montre afich ${k + 1}`}
-                  className="poster absolute left-1/2 top-1/2 w-[236px] transition-all duration-700 ease-[cubic-bezier(.2,.8,.2,1)] sm:w-[300px]"
+                  className="poster absolute left-1/2 top-1/2 w-[132px] transition-all duration-700 ease-[cubic-bezier(.2,.8,.2,1)] sm:w-[220px] lg:w-[300px]"
                   style={posterStyle(d)}
                 >
                   <div className={isActive ? "poster-float" : "poster-float-side"}>
@@ -185,14 +185,14 @@ export default function PosterHero() {
               <>
                 <button
                   onClick={() => go(active - 1)}
-                  className="absolute left-0 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur hover:bg-black/75"
+                  className="absolute left-0 top-1/2 z-20 hidden h-10 w-10 sm:flex -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur hover:bg-black/75"
                   aria-label="Afich anvan"
                 >
                   <ChevronLeft size={20} />
                 </button>
                 <button
                   onClick={() => go(active + 1)}
-                  className="absolute right-0 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur hover:bg-black/75"
+                  className="absolute right-0 top-1/2 z-20 hidden h-10 w-10 sm:flex -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur hover:bg-black/75"
                   aria-label="Pwochen afich"
                 >
                   <ChevronRight size={20} />
@@ -203,7 +203,7 @@ export default function PosterHero() {
 
           {/* Pwen yo: sa ki aktif la ranpli pandan l ap tann pwochen afich la */}
           {n > 1 && (
-            <div className="flex justify-center gap-2 lg:col-start-2">
+            <div className="col-start-2 flex justify-center gap-2">
               {items.map((b, k) => (
                 <button
                   key={b.id}
@@ -223,19 +223,6 @@ export default function PosterHero() {
             </div>
           )}
 
-          {/* Sou telefòn ak tablèt: logo ak bouton an anba afich yo */}
-          <div className="mt-3 flex items-center justify-between gap-3 lg:hidden">
-            <div className="flex items-center gap-2.5">
-              <img src={LOGO_URL} alt="" className="h-10 w-10 rounded-full ring-2 ring-red-500/70" />
-              <div className="text-sm font-black leading-tight">
-                MALICE <span className="text-red-500">STORE</span>
-                <div className="text-[11px] font-semibold text-white/60">Kont Free Fire verifye</div>
-              </div>
-            </div>
-            <button onClick={() => navigate("/#kont")} className="btn !bg-red-600 !px-4 !py-2.5 text-white">
-              Gade kont yo
-            </button>
-          </div>
         </div>
       </div>
 
