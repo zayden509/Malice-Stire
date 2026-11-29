@@ -14,7 +14,7 @@ window.confirm = () => true;
 window.prompt = (_message, fallback = "") => fallback;
 
 export const DEMO_ADMIN = "admin@malice.store";
-const KEY = "malice-preview-v4";
+const KEY = "malice-preview-v5";
 const TAKEN = "Yon lòt moun fenk rezève kont sa a. Chwazi yon lòt kont.";
 const EXPIRED = "Tan rezèvasyon an fini e yon lòt moun pran kont lan. Chwazi yon lòt kont.";
 const USED_REF = "ID tranzaksyon sa a deja itilize. Tcheke l epi eseye ankò.";
