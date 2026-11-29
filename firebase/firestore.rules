@@ -1,0 +1,110 @@
+rules_version = '2';
+
+// Règ sekirite Malice Store.
+//
+// 1. Imel ak modpas kont yo (accountSecrets) se admin SÈLMAN ki ka li yo.
+// 2. Kliyan an resevwa aksè a sèlman lè admin nan valide kòmand lan: admin nan
+//    kopye imel/modpas la nan kòmand lan, e se mèt kòmand lan sèlman ki ka li l.
+// 3. Yon kont pa ka vann 2 fwa: pou kreye yon kòmand, kont lan dwe "available",
+//    epi nan menm operasyon an li vin "reserved" pou kliyan sa a. Yon kont "reserved"
+//    oswa "sold" pa ka rezève ankò, e li disparèt sou sit la.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
+    }
+    function orderAfter(orderId) { return getAfter(/databases/$(db)/documents/orders/$(orderId)).data; }
+    function accountBefore(accountId) { return get(/databases/$(db)/documents/accounts/$(accountId)).data; }
+    function accountAfter(accountId) { return getAfter(/databases/$(db)/documents/accounts/$(accountId)).data; }
+    function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // Lis admin yo: kreye yon dokiman admins/{uid} nan konsòl Firebase la.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Paramèt piblik (mwayen peman yo)
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Kont yo (enfòmasyon piblik sèlman: foto, nivo, pri…)
+    match /accounts/{accountId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || reserving() || releasing();
+
+      // Kliyan an rezève yon kont disponib nan menm operasyon ak kreyasyon kòmand li a
+      function reserving() {
+        return signedIn()
+          && resource.data.status == 'available'
+          && changedOnly(['status', 'reservedBy', 'orderId', 'reservedAt'])
+          && request.resource.data.status == 'reserved'
+          && request.resource.data.reservedBy == request.auth.uid
+          && request.resource.data.reservedAt == request.time
+          && request.resource.data.orderId is string
+          && orderAfter(request.resource.data.orderId).accountId == accountId
+          && orderAfter(request.resource.data.orderId).uid == request.auth.uid
+          && orderAfter(request.resource.data.orderId).status == 'pending';
+      }
+
+      // Kliyan an anile pwòp kòmand li a (anvan admin nan valide l): kont lan retounen disponib
+      function releasing() {
+        return signedIn()
+          && resource.data.status == 'reserved'
+          && resource.data.reservedBy == request.auth.uid
+          && changedOnly(['status', 'reservedBy', 'orderId', 'reservedAt'])
+          && request.resource.data.status == 'available'
+          && request.resource.data.reservedBy == null
+          && request.resource.data.orderId == null
+          && orderAfter(resource.data.orderId).status == 'cancelled';
+      }
+    }
+
+    // Imel ak modpas kont yo: admin sèlman
+    match /accountSecrets/{accountId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Kòmand yo
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow delete: if isAdmin();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+             'uid', 'email', 'accountId', 'accountTitle', 'accountImage', 'price',
+             'methodId', 'methodName', 'reference', 'senderPhone', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.reference is string
+        && request.resource.data.reference.size() >= 3
+        && request.resource.data.reference.size() <= 60
+        && request.resource.data.senderPhone is string
+        && request.resource.data.senderPhone.size() <= 30
+        && request.resource.data.accountImage is string
+        && request.resource.data.accountImage.size() <= 2048
+        && accountBefore(request.resource.data.accountId).status == 'available'
+        && accountBefore(request.resource.data.accountId).price == request.resource.data.price
+        && accountAfter(request.resource.data.accountId).status == 'reserved'
+        && accountAfter(request.resource.data.accountId).orderId == orderId
+        && accountAfter(request.resource.data.accountId).reservedBy == request.auth.uid;
+
+      // Admin nan valide/rejte; kliyan an ka sèlman anile yon kòmand ki an atant
+      allow update: if isAdmin() || (
+        signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.status == 'pending'
+        && changedOnly(['status', 'cancelledAt'])
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.cancelledAt == request.time
+        && accountAfter(resource.data.accountId).status == 'available'
+      );
+    }
+  }
+}

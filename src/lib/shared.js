@@ -1,0 +1,76 @@
+// Ti zouti ki sèvi ni ak Firebase ni ak mòd demo a.
+
+export class UserError extends Error {}
+
+export const STATUS = {
+  available: "available",
+  reserved: "reserved",
+  sold: "sold",
+};
+
+export const LOGIN_TYPES = ["Facebook", "Google", "VK", "X (Twitter)", "Apple", "Huawei", "Guest/Imel"];
+
+export const RANKS = ["Grandmaster", "Heroic", "Diamond", "Platinum", "Gold", "Silver"];
+
+// Done piblik yon kont (pa janm imel/modpas la)
+export function cleanAccount(input) {
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
+  };
+  const title = String(input.title || "").trim().slice(0, 80);
+  if (!title) throw new UserError("Mete yon tit pou kont lan.");
+  const price = num(input.price);
+  if (!price) throw new UserError("Mete pri kont lan.");
+  const oldPrice = num(input.oldPrice);
+  return {
+    title,
+    description: String(input.description || "").trim().slice(0, 1500),
+    level: num(input.level),
+    rank: RANKS.includes(input.rank) ? input.rank : "",
+    region: String(input.region || "").trim().slice(0, 30),
+    diamonds: num(input.diamonds),
+    skins: String(input.skins || "").trim().slice(0, 400),
+    loginType: LOGIN_TYPES.includes(input.loginType) ? input.loginType : LOGIN_TYPES[0],
+    price,
+    oldPrice: oldPrice > price ? oldPrice : 0,
+    featured: !!input.featured,
+    hot: !!input.hot,
+    images: (Array.isArray(input.images) ? input.images : []).filter(Boolean).slice(0, 6),
+  };
+}
+
+export function cleanSecret(input) {
+  const login = String(input.login || "").trim().slice(0, 120);
+  const password = String(input.password || "").slice(0, 120);
+  if (!login || !password) throw new UserError("Mete imel (oswa idantifyan) ak modpas kont lan.");
+  return { login, password, notes: String(input.notes || "").trim().slice(0, 500) };
+}
+
+export function cleanOrderInput({ reference, senderPhone }) {
+  const ref = String(reference || "").trim();
+  if (ref.length < 3 || ref.length > 60) throw new UserError("Mete nimewo tranzaksyon an (ID peman an).");
+  const phone = String(senderPhone || "").replace(/[^\d+]/g, "").slice(0, 30);
+  if (phone.replace(/\D/g, "").length < 8) throw new UserError("Mete nimewo telefòn ki voye kòb la.");
+  return { reference: ref, senderPhone: phone };
+}
+
+export function cleanPayments(methods) {
+  return (methods || [])
+    .map((m, i) => ({
+      id: String(m.id || `m${Date.now()}${i}`),
+      name: String(m.name || "").trim().slice(0, 40),
+      number: String(m.number || "").trim().slice(0, 60),
+      holder: String(m.holder || "").trim().slice(0, 60),
+      instructions: String(m.instructions || "").trim().slice(0, 400),
+      active: m.active !== false,
+    }))
+    .filter((m) => m.name);
+}
+
+export const DEFAULT_PAYMENTS = [
+  { id: "moncash", name: "MonCash", number: "", holder: "", instructions: "Voye kòb la sou nimewo a, epi kopye ID tranzaksyon an.", active: true },
+  { id: "natcash", name: "NatCash", number: "", holder: "", instructions: "Voye kòb la sou nimewo a, epi kopye ID tranzaksyon an.", active: true },
+];
+
+export const sortNewest = (list) => [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));

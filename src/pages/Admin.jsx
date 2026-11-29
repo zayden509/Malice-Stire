@@ -1,0 +1,451 @@
+import { useMemo, useState } from "react";
+import { Check, Eye, EyeOff, ImagePlus, Lock, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
+import { api, DEMO } from "../backend/index.js";
+import { useWatch } from "../lib/hooks.js";
+import { compressImage } from "../lib/image.js";
+import { ago, money } from "../lib/format.js";
+import { LOGIN_TYPES, RANKS } from "../lib/shared.js";
+import { Cover, Modal, PageLoader, Spinner, StatusBadge, useApp } from "../components/ui.jsx";
+
+/* ---------------- Kòmand ---------------- */
+
+function OrderRow({ order, account }) {
+  const { toast } = useApp();
+  const [busy, setBusy] = useState("");
+  const act = async (kind) => {
+    let reason = "";
+    if (kind === "validate" && !confirm(`Ou verifye ou resevwa ${money(order.price)} sou ${order.methodName} (ID ${order.reference})?\nKliyan an ap wè imel ak modpas kont lan.`)) return;
+    if (kind === "reject") {
+      reason = prompt("Poukisa w ap rejte kòmand sa a? (kliyan an ap wè l)", "Nou pa jwenn peman an.");
+      if (reason === null) return;
+    }
+    setBusy(kind);
+    try {
+      if (kind === "validate") await api.validateOrder(order.id);
+      else await api.rejectOrder(order.id, reason);
+      toast(kind === "validate" ? "Kòmand lan valide. Kliyan an resevwa aksè a." : "Kòmand lan rejte. Kont lan retounen sou sit la.");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      setBusy("");
+    }
+  };
+  return (
+    <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+      <div className="h-16 w-28 shrink-0 overflow-hidden rounded-lg">
+        <Cover account={account || { id: order.accountId, images: order.accountImage ? [order.accountImage] : [] }} />
+      </div>
+      <div className="min-w-0 flex-1 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={order.status} />
+          <span className="text-xs text-white/40">{ago(order.createdAt)}</span>
+        </div>
+        <div className="mt-1 font-bold">{order.accountTitle}</div>
+        <div className="mt-0.5 grid gap-x-4 text-white/60 sm:grid-cols-2">
+          <span>Kliyan: {order.email}</span>
+          <span>{money(order.price)} · {order.methodName}</span>
+          <span>ID tranzaksyon: <b className="text-white">{order.reference}</b></span>
+          <span>Telefòn: <b className="text-white">{order.senderPhone}</b></span>
+        </div>
+        {order.reason && <div className="mt-1 text-xs text-hot">Rezon: {order.reason}</div>}
+      </div>
+      {order.status === "pending" && (
+        <div className="flex shrink-0 gap-2">
+          <button onClick={() => act("validate")} disabled={!!busy} className="btn-primary !bg-emerald-500 hover:!bg-emerald-600">
+            {busy === "validate" ? <Spinner /> : <Check size={16} />} Valide
+          </button>
+          <button onClick={() => act("reject")} disabled={!!busy} className="btn-danger">
+            {busy === "reject" ? <Spinner /> : <X size={16} />} Rejte
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OrdersTab({ orders, accounts }) {
+  const [filter, setFilter] = useState("pending");
+  const byId = useMemo(() => Object.fromEntries(accounts.map((a) => [a.id, a])), [accounts]);
+  const list = filter === "all" ? orders : orders.filter((o) => o.status === filter);
+  const tabs = [["pending", "An atant"], ["validated", "Valide"], ["rejected", "Rejte"], ["all", "Tout"]];
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {tabs.map(([k, label]) => (
+          <button key={k} onClick={() => setFilter(k)} className={`btn !px-3 !py-1.5 text-xs ${filter === k ? "bg-white text-ink-900" : "bg-white/[0.06]"}`}>
+            {label} ({k === "all" ? orders.length : orders.filter((o) => o.status === k).length})
+          </button>
+        ))}
+      </div>
+      {list.length === 0 ? (
+        <div className="card py-12 text-center text-white/50">Pa gen kòmand isit la.</div>
+      ) : (
+        <div className="space-y-3">
+          {list.map((o) => (
+            <OrderRow key={o.id} order={o} account={byId[o.accountId]} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Kont ---------------- */
+
+const EMPTY = {
+  title: "", description: "", level: "", rank: "Heroic", region: "Ameriken", diamonds: "", skins: "",
+  loginType: LOGIN_TYPES[0], price: "", oldPrice: "", featured: false, hot: false, images: [],
+};
+
+function AccountForm({ initial, onClose }) {
+  const { toast } = useApp();
+  const [data, setData] = useState(initial?.data || EMPTY);
+  const [secret, setSecret] = useState(initial?.secret || { login: "", password: "", notes: "" });
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const set = (k) => (e) => setData((d) => ({ ...d, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  const setS = (k) => (e) => setSecret((s) => ({ ...s, [k]: e.target.value }));
+
+  async function addImages(e) {
+    const files = [...e.target.files].slice(0, 6 - data.images.length);
+    e.target.value = "";
+    try {
+      const imgs = await Promise.all(files.map((f) => compressImage(f)));
+      setData((d) => ({ ...d, images: [...d.images, ...imgs].slice(0, 6) }));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api.saveAccount({ id: initial?.id, data, secret });
+      toast(initial?.id ? "Kont lan modifye." : "Kont lan ajoute sou sit la.");
+      onClose();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-5">
+      <div>
+        <span className="label">Foto (jiska 6)</span>
+        <div className="flex flex-wrap gap-2">
+          {data.images.map((src, k) => (
+            <div key={k} className="relative h-20 w-32 overflow-hidden rounded-lg">
+              <img src={src} alt="" className="h-full w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => setData((d) => ({ ...d, images: d.images.filter((_, j) => j !== k) }))}
+                className="absolute right-1 top-1 rounded-md bg-black/70 p-1"
+                aria-label="Retire foto"
+              >
+                <X size={14} />
+              </button>
+              {k === 0 && <span className="chip absolute bottom-1 left-1 bg-brand text-white">Kouvèti</span>}
+            </div>
+          ))}
+          {data.images.length < 6 && (
+            <label className="flex h-20 w-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/20 text-xs text-white/50 hover:border-brand hover:text-white">
+              <ImagePlus size={20} /> Ajoute foto
+              <input type="file" accept="image/*" multiple className="hidden" onChange={addImages} />
+            </label>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="f-title">Tit</label>
+          <input id="f-title" className="input" required value={data.title} onChange={set("title")} placeholder="Egz: Heroic · Evo Gun M1014" />
+        </div>
+        <div>
+          <label className="label" htmlFor="f-level">Nivo</label>
+          <input id="f-level" type="number" min="0" className="input" value={data.level} onChange={set("level")} />
+        </div>
+        <div>
+          <label className="label" htmlFor="f-rank">Rang</label>
+          <select id="f-rank" className="input" value={data.rank} onChange={set("rank")}>
+            <option value="">—</option>
+            {RANKS.map((r) => <option key={r}>{r}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="f-dia">Diamond</label>
+          <input id="f-dia" type="number" min="0" className="input" value={data.diamonds} onChange={set("diamonds")} />
+        </div>
+        <div>
+          <label className="label" htmlFor="f-region">Rejyon</label>
+          <input id="f-region" className="input" value={data.region} onChange={set("region")} />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="f-skins">Skin & bundle</label>
+          <input id="f-skins" className="input" value={data.skins} onChange={set("skins")} placeholder="Egz: M1014 Evo Max, Bundle Cobra…" />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="f-desc">Deskripsyon</label>
+          <textarea id="f-desc" rows={3} className="input" value={data.description} onChange={set("description")} />
+        </div>
+        <div>
+          <label className="label" htmlFor="f-price">Pri (HTG)</label>
+          <input id="f-price" type="number" min="1" required className="input" value={data.price} onChange={set("price")} />
+        </div>
+        <div>
+          <label className="label" htmlFor="f-old">Ansyen pri (pou montre rabè)</label>
+          <input id="f-old" type="number" min="0" className="input" value={data.oldPrice} onChange={set("oldPrice")} />
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={data.featured} onChange={set("featured")} className="h-4 w-4 accent-brand" /> Mete l nan gwo bànyè a
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={data.hot} onChange={set("hot")} className="h-4 w-4 accent-brand" /> Hot Deal
+        </label>
+      </div>
+
+      <div className="rounded-2xl border border-amber-400/30 bg-amber-400/5 p-4">
+        <div className="mb-3 flex items-center gap-2 text-sm font-bold text-amber-200">
+          <Lock size={16} /> Aksè kont lan (kache: kliyan an wè l sèlman lè w valide kòmand li)
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="f-type">Koneksyon pa</label>
+            <select id="f-type" className="input" value={data.loginType} onChange={set("loginType")}>
+              {LOGIN_TYPES.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="f-login">Imel / idantifyan</label>
+            <input id="f-login" className="input" required autoComplete="off" value={secret.login} onChange={setS("login")} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="f-pass">Modpas</label>
+            <div className="relative">
+              <input
+                id="f-pass"
+                type={show ? "text" : "password"}
+                className="input pr-10"
+                required
+                autoComplete="new-password"
+                value={secret.password}
+                onChange={setS("password")}
+              />
+              <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-white/50" aria-label="Montre modpas la">
+                {show ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="f-notes">Nòt pou achtè a (opsyonèl)</label>
+            <textarea id="f-notes" rows={2} className="input" value={secret.notes} onChange={setS("notes")} placeholder="Egz: kòd rekiperasyon, enstriksyon koneksyon…" />
+          </div>
+        </div>
+      </div>
+
+      {error && <p className="text-sm text-hot">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onClose} className="btn-ghost">Anile</button>
+        <button className="btn-primary" disabled={busy}>
+          {busy && <Spinner />} {initial?.id ? "Anrejistre" : "Pibliye kont lan"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function AccountsTab({ accounts }) {
+  const { toast } = useApp();
+  const [editing, setEditing] = useState(null); // null | "new" | { id, data, secret }
+  const [filter, setFilter] = useState("available");
+  const list = filter === "all" ? accounts : accounts.filter((a) => a.status === filter);
+
+  const edit = async (a) => {
+    try {
+      const secret = await api.getSecret(a.id);
+      setEditing({ id: a.id, data: { ...EMPTY, ...a, oldPrice: a.oldPrice || "" }, secret });
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  };
+  const remove = async (a) => {
+    if (!confirm(`Efase "${a.title}" nèt?`)) return;
+    try {
+      await api.deleteAccount(a.id);
+      toast("Kont lan efase.");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  };
+
+  const tabs = [["available", "Disponib"], ["reserved", "Rezève"], ["sold", "Vandi"], ["all", "Tout"]];
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {tabs.map(([k, label]) => (
+          <button key={k} onClick={() => setFilter(k)} className={`btn !px-3 !py-1.5 text-xs ${filter === k ? "bg-white text-ink-900" : "bg-white/[0.06]"}`}>
+            {label} ({k === "all" ? accounts.length : accounts.filter((a) => a.status === k).length})
+          </button>
+        ))}
+        <button onClick={() => setEditing("new")} className="btn-primary ml-auto">
+          <Plus size={16} /> Ajoute yon kont
+        </button>
+      </div>
+      {list.length === 0 ? (
+        <div className="card py-12 text-center text-white/50">Pa gen kont isit la.</div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((a) => (
+            <div key={a.id} className="card overflow-hidden">
+              <div className="relative aspect-video">
+                <Cover account={a} />
+                <div className="absolute left-2 top-2"><StatusBadge status={a.status} /></div>
+              </div>
+              <div className="p-3">
+                <div className="line-clamp-1 text-sm font-semibold">{a.title}</div>
+                <div className="mt-0.5 text-xs text-white/50">LV {a.level} · {a.rank} · {money(a.price)}</div>
+                <div className="mt-3 flex gap-2">
+                  <button onClick={() => edit(a)} className="btn-ghost flex-1 !py-1.5 text-xs"><Pencil size={14} /> Modifye</button>
+                  <button onClick={() => remove(a)} className="btn-danger !px-3 !py-1.5 text-xs" aria-label="Efase"><Trash2 size={14} /></button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing === "new" ? "Nouvo kont" : "Modifye kont lan"} wide>
+        {editing && <AccountForm key={editing.id || "new"} initial={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+      </Modal>
+    </div>
+  );
+}
+
+/* ---------------- Mwayen peman ---------------- */
+
+function PaymentsTab({ payments }) {
+  const { toast } = useApp();
+  const [list, setList] = useState(payments);
+  const [busy, setBusy] = useState(false);
+  const upd = (i, k, v) => setList((l) => l.map((m, j) => (j === i ? { ...m, [k]: v } : m)));
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api.savePayments(list);
+      toast("Mwayen peman yo anrejistre.");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-3">
+      {list.map((m, i) => (
+        <div key={m.id} className="card grid gap-3 p-4 sm:grid-cols-3">
+          <div>
+            <label className="label">Non</label>
+            <input className="input" value={m.name} onChange={(e) => upd(i, "name", e.target.value)} placeholder="MonCash" />
+          </div>
+          <div>
+            <label className="label">Nimewo / kont</label>
+            <input className="input" value={m.number} onChange={(e) => upd(i, "number", e.target.value)} placeholder="+509 …" />
+          </div>
+          <div>
+            <label className="label">Non mèt kont lan</label>
+            <input className="input" value={m.holder} onChange={(e) => upd(i, "holder", e.target.value)} />
+          </div>
+          <div className="sm:col-span-3">
+            <label className="label">Enstriksyon pou kliyan an</label>
+            <textarea rows={2} className="input" value={m.instructions} onChange={(e) => upd(i, "instructions", e.target.value)} />
+          </div>
+          <div className="flex items-center justify-between sm:col-span-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={m.active !== false} onChange={(e) => upd(i, "active", e.target.checked)} className="h-4 w-4 accent-brand" /> Aktif
+            </label>
+            <button onClick={() => setList((l) => l.filter((_, j) => j !== i))} className="btn-danger !px-3 !py-1.5 text-xs">
+              <Trash2 size={14} /> Retire
+            </button>
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap justify-between gap-2">
+        <button
+          onClick={() => setList((l) => [...l, { id: `m${Date.now()}`, name: "", number: "", holder: "", instructions: "", active: true }])}
+          className="btn-ghost"
+        >
+          <Plus size={16} /> Ajoute yon mwayen peman
+        </button>
+        <button onClick={save} disabled={busy} className="btn-primary">{busy && <Spinner />} Anrejistre</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Paj admin lan ---------------- */
+
+export default function Admin() {
+  const { user } = useApp();
+  const isAdmin = !!user?.isAdmin;
+  const [accounts, accErr] = useWatch(isAdmin ? (cb, e) => api.watchAllAccounts(cb, e) : null, [isAdmin]);
+  const [orders, ordErr] = useWatch(isAdmin ? (cb, e) => api.watchAllOrders(cb, e) : null, [isAdmin]);
+  const [payments] = useWatch(isAdmin ? (cb) => api.watchPayments(cb) : null, [isAdmin]);
+  const [tab, setTab] = useState("orders");
+
+  if (!isAdmin) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-20 text-center text-white/60">
+        <Shield className="mx-auto mb-3 text-white/30" size={40} />
+        Paj sa a se pou admin sèlman.
+        {DEMO && <p className="mt-2 text-xs">Nan mòd demo a, konekte ak admin@malice.store / admin123.</p>}
+      </div>
+    );
+  }
+  const err = accErr || ordErr;
+  if (err) return <div className="py-20 text-center text-hot">{err.message}</div>;
+  if (!accounts || !orders || !payments) return <PageLoader />;
+
+  const pending = orders.filter((o) => o.status === "pending").length;
+  const revenue = orders.filter((o) => o.status === "validated").reduce((s, o) => s + (o.price || 0), 0);
+  const stats = [
+    ["Kont disponib", accounts.filter((a) => a.status === "available").length],
+    ["Kòmand an atant", pending],
+    ["Kont vandi", accounts.filter((a) => a.status === "sold").length],
+    ["Lavant total", money(revenue)],
+  ];
+  const tabs = [["orders", `Kòmand${pending ? ` (${pending})` : ""}`], ["accounts", "Kont yo"], ["payments", "Mwayen peman"]];
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6">
+      <h1 className="mb-5 flex items-center gap-2 text-2xl font-black">
+        <Shield size={24} className="text-brand-400" /> Panèl admin
+      </h1>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {stats.map(([label, value]) => (
+          <div key={label} className="card p-4">
+            <div className="text-xs text-white/50">{label}</div>
+            <div className="mt-1 text-xl font-black">{value}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mb-5 flex gap-1 rounded-xl bg-ink-800 p-1">
+        {tabs.map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === k ? "bg-brand text-white" : "text-white/60 hover:text-white"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "orders" && <OrdersTab orders={orders} accounts={accounts} />}
+      {tab === "accounts" && <AccountsTab accounts={accounts} />}
+      {tab === "payments" && <PaymentsTab key={JSON.stringify(payments)} payments={payments} />}
+    </div>
+  );
+}
