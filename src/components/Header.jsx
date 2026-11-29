@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Flame, HelpCircle, LogOut, Package, Search, Shield, User, Wallet } from "lucide-react";
-import { linkProps, navigate } from "../lib/router.js";
+import { currentSearch, linkProps, navigate } from "../lib/router.js";
 import { useApp } from "./ui.jsx";
 import { api } from "../backend/index.js";
 import { LOGO_URL } from "../config.js";
@@ -24,7 +24,7 @@ export function Logo() {
 }
 
 function SearchBox({ className = "" }) {
-  const [q, setQ] = useState(() => new URLSearchParams(location.search).get("q") || "");
+  const [q, setQ] = useState(() => new URLSearchParams(currentSearch()).get("q") || "");
   return (
     <form
       role="search"
@@ -126,6 +126,11 @@ export default function Header() {
   const { user } = useApp();
   return (
     <header className="sticky top-0 z-30 bg-brand-700/95 backdrop-blur">
+      {import.meta.env.VITE_DEMO && (
+        <div className="bg-amber-400 px-4 py-1 text-center text-[11px] font-bold text-ink-900">
+          APÈSI: kont yo se egzanp, pa gen vrè peman. Pou wè panèl admin lan: admin@malice.store / admin123
+        </div>
+      )}
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:gap-5">
         <Logo />
         <nav className="hidden items-center gap-5 text-sm font-semibold lg:flex">

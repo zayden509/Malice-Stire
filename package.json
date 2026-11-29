@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:rules": "npx -y firebase-tools@13.29.1 emulators:exec --only firestore --project malice-rules-test \"node --test tests-rules/rules.test.mjs\""
+    "test:rules": "npx -y firebase-tools@13.29.1 emulators:exec --only firestore --project malice-rules-test \"node --test tests-rules/rules.test.mjs\"",
+    "build:preview": "vite build --mode demo"
   },
   "dependencies": {
     "firebase": "12.19.0",

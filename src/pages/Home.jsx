@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { api } from "../backend/index.js";
 import { useWatch } from "../lib/hooks.js";
-import { linkProps, navigate, useLocation } from "../lib/router.js";
+import { currentSearch, linkProps, navigate, useLocation } from "../lib/router.js";
 import { discount, money } from "../lib/format.js";
 import AccountCard, { PriceTag } from "../components/AccountCard.jsx";
 import { Cover, PageLoader, SectionTitle } from "../components/ui.jsx";
@@ -122,7 +122,7 @@ export default function Home() {
   const [shown, setShown] = useState(9);
 
   const setFilter = (key, value) => {
-    const p = new URLSearchParams(location.search);
+    const p = new URLSearchParams(currentSearch());
     if (value) p.set(key, value);
     else p.delete(key);
     const s = p.toString();
