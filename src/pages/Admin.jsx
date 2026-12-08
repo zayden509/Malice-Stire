@@ -359,7 +359,7 @@ function AccountForm({ initial, onClose }) {
               className="mt-0.5 h-4 w-4 accent-brand"
             />
             <span>
-              <b>✨ Kouvèti otomatik Malice</b>
+              <b>✨ Kouvèti otomatik Store Cuenta FF</b>
               <span className="block text-xs text-white/55">
                 Sit la fè kouvèti a poukont li ak premye foto ou mete a (ekran pwofil la), rang lan, nivo a ak pri a.
               </span>
@@ -787,16 +787,16 @@ function useNewWorkAlert(count) {
   const last = useRef(null);
   useEffect(() => {
     if (count === null) return;
-    document.title = count ? `(${count}) Admin · Malice Store` : "Malice Store";
+    document.title = count ? `(${count}) Admin · Store Cuenta FF` : "Store Cuenta FF";
     if (last.current !== null && count > last.current) {
       beep();
       if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("Malice Store", { body: "Gen yon nouvo kòmand oswa depo pou verifye.", icon: "/favicon.svg" });
+        new Notification("Store Cuenta FF", { body: "Gen yon nouvo kòmand oswa depo pou verifye.", icon: "/favicon.svg" });
       }
     }
     last.current = count;
   }, [count]);
-  useEffect(() => () => (document.title = "Malice Store"), []);
+  useEffect(() => () => (document.title = "Store Cuenta FF"), []);
 }
 
 function NotifyButton() {

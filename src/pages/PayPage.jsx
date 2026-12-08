@@ -15,7 +15,7 @@ function Center({ children }) {
 // Ekran apre peman an: kliyan an ka avèti admin nan sou WhatsApp
 function Paid({ order }) {
   const wa = whatsappLink(
-    `Bonjou Malice Store! Mwen fenk peye yon kont.\n` +
+    `Bonjou Store Cuenta FF! Mwen fenk peye yon kont.\n` +
       `Kont: ${order.accountTitle}\nPri: ${money(order.price)}\nPeman: ${order.methodName}` +
       `${order.reference ? `\nID tranzaksyon: ${order.reference}` : ""}\nKòmand: ${order.id}`,
   );

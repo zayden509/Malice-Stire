@@ -1,4 +1,4 @@
-// Asistan AI Malice Store (fonksyon sèvè Vercel: POST /api/assistant).
+// Asistan AI Store Cuenta FF (fonksyon sèvè Vercel: POST /api/assistant).
 // Kle API a rete sou sèvè a: Vercel → Settings → Environment Variables → ANTHROPIC_API_KEY.
 //
 // Asistan an gen "zouti" (tools) pou l chèche enfòmasyon reyèl:
@@ -21,7 +21,7 @@ const PAGES = { komand: "Kòmand mwen", wallet: "Wallet", faq: "Kesyon & kondisy
 
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
 
-const SYSTEM = `You are "Malice AI", the customer assistant of Malice Store, a website in Haiti that sells Free Fire game accounts.
+const SYSTEM = `You are "Cuenta AI", the customer assistant of Store Cuenta FF, a website in Haiti that sells Free Fire game accounts.
 
 Language: reply in Haitian Creole by default. If the customer writes in French or English, reply in that language.
 Style: short, warm and clear, like a helpful shop employee on WhatsApp. 1 to 5 short sentences, or a short list. You may use **bold** for key words and a few emojis. No headings, no tables.

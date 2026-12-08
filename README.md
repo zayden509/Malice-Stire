@@ -1,4 +1,4 @@
-# Malice Store
+# Store Cuenta FF
 
 Sit pou vann kont Free Fire. React + Vite + Tailwind + Firebase.
 
@@ -22,9 +22,9 @@ Règ sekirite Firestore yo (`firebase/firestore.rules`) garanti sa sou sèvè a.
 sit la, li pa ka li modpas yo, achte yon kont 2 fwa, chanje pri a, ni valide pwòp kòmand li.
 Tès yo: `npm run test:rules` (bezwen Java).
 
-## Asistan AI (Malice AI)
+## Asistan AI (Cuenta AI)
 
-Bouton **Èd** la (anba adwat) ouvri **Malice AI** (ak WhatsApp lè `WHATSAPP_NUMBER` mete).
+Bouton **Èd** la (anba adwat) ouvri **Cuenta AI** (ak WhatsApp lè `WHATSAPP_NUMBER` mete).
 Sèvè a: `api/assistant.js` (fonksyon Vercel) pale ak Claude, ak zouti pou:
 - chèche kont ki disponib yo epi montre yo kòm kat ak bouton "💳 Achte l";
 - li kòmand, depo ak balans **kliyan ki konekte a sèlman** (jeton Firebase li verifye ak kle Google yo; imel/modpas kont yo pa janm voye bay AI a);

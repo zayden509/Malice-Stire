@@ -1,6 +1,6 @@
-/* ============ KONFIGIRASYON MALICE STORE ============ */
+/* ============ KONFIGIRASYON STORE CUENTA FF ============ */
 
-export const SITE_NAME = "Malice Store";
+export const SITE_NAME = "Store Cuenta FF";
 
 // Lajan pri yo afiche ak li (HTG, USD…)
 export const CURRENCY = "HTG";

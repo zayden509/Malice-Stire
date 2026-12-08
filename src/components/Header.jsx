@@ -8,7 +8,7 @@ import { money } from "../lib/format.js";
 
 export function Logo() {
   return (
-    <a {...linkProps("/")} className="flex shrink-0 items-center gap-2" aria-label="Malice Store, paj akèy">
+    <a {...linkProps("/")} className="flex shrink-0 items-center gap-2" aria-label="Store Cuenta FF, paj akèy">
       {LOGO_URL ? (
         <img src={LOGO_URL} alt="" className="h-10 w-10 rounded-full object-cover ring-2 ring-red-500/60" />
       ) : (
@@ -17,7 +17,7 @@ export function Logo() {
         </span>
       )}
       <span className="text-lg font-black leading-none tracking-tight">
-        MALICE<span className="text-brand-400">STORE</span>
+        STORE <span className="text-brand-400">CUENTA FF</span>
       </span>
     </a>
   );
@@ -128,7 +128,7 @@ export default function Header() {
     <header className="sticky top-0 z-30 bg-brand-700/95 backdrop-blur">
       {import.meta.env.VITE_DEMO && (
         <div className="bg-amber-400 px-4 py-1 text-center text-[11px] font-bold text-ink-900">
-          APÈSI: kont yo se egzanp, pa gen vrè peman. Pou wè panèl admin lan: admin@malice.store / admin123
+          APÈSI: kont yo se egzanp, pa gen vrè peman. Pou wè panèl admin lan: admin@storecuenta.ff / admin123
         </div>
       )}
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:gap-5">

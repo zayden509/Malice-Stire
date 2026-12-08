@@ -132,7 +132,7 @@ export default function WalletPage() {
 
   const wa =
     sent &&
-    whatsappLink(`Bonjou Malice Store! Mwen fenk voye yon depo Wallet.\nMontan: ${money(sent.amount)}\nPeman: ${sent.methodName}\nID tranzaksyon: ${sent.reference}\nImel: ${user.email}`);
+    whatsappLink(`Bonjou Store Cuenta FF! Mwen fenk voye yon depo Wallet.\nMontan: ${money(sent.amount)}\nPeman: ${sent.methodName}\nID tranzaksyon: ${sent.reference}\nImel: ${user.email}`);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">

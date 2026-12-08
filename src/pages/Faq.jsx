@@ -34,13 +34,13 @@ const FAQ = [
 ];
 
 const TERMS = [
-  "Malice Store vann kont Free Fire. Free Fire se yon mak Garena; Malice Store pa afilye avèk yo.",
+  "Store Cuenta FF vann kont Free Fire. Free Fire se yon mak Garena; Store Cuenta FF pa afilye avèk yo.",
   "Chak kont vann yon sèl fwa. Lè admin nan valide kòmand ou, kont lan pou ou.",
-  "Ou dwe chanje modpas la ak enfòmasyon koneksyon yo touswit apre w resevwa kont lan. Malice Store pa responsab si kont lan pèdi apre livrezon an paske enfòmasyon yo pa t chanje.",
+  "Ou dwe chanje modpas la ak enfòmasyon koneksyon yo touswit apre w resevwa kont lan. Store Cuenta FF pa responsab si kont lan pèdi apre livrezon an paske enfòmasyon yo pa t chanje.",
   "Garanti: si kont lan pa mache lè w resevwa l (modpas pa bon, kont bloke), kontakte sipò a nan 24 èdtan. N ap ba ou yon lòt kont oswa ranbouse w sou Wallet ou.",
   "Pa gen ranbousman apre 24 èdtan, ni si ou chanje lide apre w fin resevwa kont lan.",
   "Yon peman fo oswa yon ID tranzaksyon ki pa egziste ap fè kòmand lan rejte, e nou ka bloke kont kliyan an.",
-  "Kòb ki sou Wallet la sèvi pou achte sou Malice Store sèlman; li pa ka retire an lajan kach.",
+  "Kòb ki sou Wallet la sèvi pou achte sou Store Cuenta FF sèlman; li pa ka retire an lajan kach.",
 ];
 
 function Item({ q, a }) {

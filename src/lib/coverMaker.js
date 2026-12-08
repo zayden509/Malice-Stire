@@ -1,5 +1,5 @@
-// Fè kouvèti Malice Store otomatikman pou yon kont (1280 × 720), nan navigatè admin nan.
-// Admin nan mete ekran pwofil kont lan; nou mete l nan modèl la ak foto Malice la (bra kwaze),
+// Fè kouvèti Store Cuenta FF otomatikman pou yon kont (1280 × 720), nan navigatè admin nan.
+// Admin nan mete ekran pwofil kont lan; nou mete l nan modèl la ak foto Store Cuenta FF la (bra kwaze),
 // dife wouj la, kouwòn nan, rang lan, nivo a, pri a ak logo a.
 import bgUrl from "../assets/cover/bg.jpg";
 import personUrl from "../assets/cover/person.webp";
@@ -128,10 +128,10 @@ export async function makeCover({ screenshot, rank, level, price, currency = "HT
   ctx.shadowBlur = 30;
   ctx.drawImage(person, 70, 24, pw, ph);
   ctx.restore();
-  crown(ctx, 92, 96, 0.95);
+  crown(ctx, 455, 60, 0.9);
 
-  // 4. Tèks vètikal "MALICE STORE" sou bò goch
-  brushText(ctx, "MALICE STORE", 56, 520, { font: '64px "Permanent Marker"', fill: "#ff2d3d", stroke: "#2a0005", strokeWidth: 6, angle: -Math.PI / 2 });
+  // 4. Tèks vètikal non boutik la sou bò goch
+  brushText(ctx, "STORE CUENTA FF", 58, 610, { font: '54px "Permanent Marker"', fill: "#ff2d3d", stroke: "#2a0005", strokeWidth: 6, angle: -Math.PI / 2 });
 
   // 5. Gwo tit la adwat: KONT / RANG
   const rankText = String(rank || "Free Fire").toUpperCase();
@@ -173,9 +173,9 @@ export async function makeCover({ screenshot, rank, level, price, currency = "HT
   ctx.restore();
   ctx.font = '28px "Anton"';
   ctx.fillStyle = "#fff";
-  ctx.fillText("MALICE", 698, 697);
+  ctx.fillText("STORE", 698, 697);
   ctx.fillStyle = "#ff2d3d";
-  ctx.fillText("STORE", 698 + ctx.measureText("MALICE ").width, 697);
+  ctx.fillText("CUENTA FF", 698 + ctx.measureText("STORE ").width, 697);
   if (price) {
     const label = `${Number(price).toLocaleString("fr-FR")} ${currency}`;
     ctx.font = '30px "Anton"';

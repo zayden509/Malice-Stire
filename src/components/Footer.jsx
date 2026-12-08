@@ -26,7 +26,7 @@ export default function Footer() {
             <a {...linkProps("/faq")} className="hover:text-white">FAQ</a>
             <a {...linkProps("/faq#kondisyon")} className="hover:text-white">Kondisyon</a>
           </div>
-          <p className="text-xs text-white/35">© {new Date().getFullYear()} Malice Store. Free Fire se yon mak Garena; nou pa afilye avèk yo.</p>
+          <p className="text-xs text-white/35">© {new Date().getFullYear()} Store Cuenta FF. Free Fire se yon mak Garena; nou pa afilye avèk yo.</p>
         </div>
       </div>
     </footer>

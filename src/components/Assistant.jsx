@@ -1,4 +1,4 @@
-// Asistan Malice AI + bouton "Èd" (asistan oswa WhatsApp).
+// Asistan Cuenta AI + bouton "Èd" (asistan oswa WhatsApp).
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, ChevronRight, Image as ImageIcon, MessageCircle, Mic, Plus, Sparkles, Square, User, X } from "lucide-react";
 import { api } from "../backend/index.js";
@@ -13,7 +13,7 @@ const STORE_KEY = "malice-assistant-v2";
 const WELCOME = {
   id: "welcome",
   role: "assistant",
-  content: "👋 Bonjou! Mwen se **Malice AI**.\n\nMwen ka ede w jwenn yon kont Free Fire pou bidjè ou, swiv kòmand ou yo, peman, Wallet ou, ak tout lòt bagay sou sit la.\n\nKisa w bezwen?",
+  content: "👋 Bonjou! Mwen se **Cuenta AI**.\n\nMwen ka ede w jwenn yon kont Free Fire pou bidjè ou, swiv kòmand ou yo, peman, Wallet ou, ak tout lòt bagay sou sit la.\n\nKisa w bezwen?",
 };
 const SUGGESTIONS = [
   { label: "🔥 Kont Heroic", text: "Montre m kont Heroic ki disponib yo." },
@@ -349,7 +349,7 @@ function AssistantWindow({ open, setOpen, onUnread }) {
   };
   const human = (summary) => {
     const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content || "";
-    const text = `Bonjou Malice Store, mwen bezwen pale ak yon moun.\n${summary || lastUser}${user ? `\nImel: ${user.email}` : ""}`;
+    const text = `Bonjou Store Cuenta FF, mwen bezwen pale ak yon moun.\n${summary || lastUser}${user ? `\nImel: ${user.email}` : ""}`;
     window.open(whatsappLink(text), "_blank", "noopener");
   };
   const newChat = () => {
@@ -364,7 +364,7 @@ function AssistantWindow({ open, setOpen, onUnread }) {
       <div className="fixed inset-0 z-50 bg-[rgba(5,5,12,.55)] backdrop-blur-[3px] md:hidden" onClick={close} />
       <div
         role="dialog"
-        aria-label="Asistan Malice AI"
+        aria-label="Asistan Cuenta AI"
         className="ai-sheet fixed inset-x-0 bottom-0 z-50 flex flex-col md:inset-auto md:bottom-24 md:right-5"
         style={{ height: "min(92dvh, 720px)" }}
       >
@@ -378,7 +378,7 @@ function AssistantWindow({ open, setOpen, onUnread }) {
                 <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#7b2ff7] bg-emerald-500" />
               </span>
               <div className="min-w-0 flex-1 text-white">
-                <div className="text-base font-extrabold leading-tight">Malice AI</div>
+                <div className="text-base font-extrabold leading-tight">Cuenta AI</div>
                 <div className="text-xs opacity-90">An liy · reponn 24/24</div>
               </div>
               <button onClick={newChat} aria-label="Nouvo konvèsasyon" title="Nouvo konvèsasyon" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20">
@@ -431,12 +431,12 @@ function AssistantWindow({ open, setOpen, onUnread }) {
                 <div className="flex items-end gap-2">
                   <Avatar />
                   <div className="rounded-[20px_20px_20px_6px] border border-white/10 bg-ink-700 px-4 py-3">
-                    <span className="flex items-center gap-1.5" aria-label="Malice AI ap ekri">
+                    <span className="flex items-center gap-1.5" aria-label="Cuenta AI ap ekri">
                       {[0, 1, 2].map((i) => (
                         <span key={i} className="ai-typing h-[7px] w-[7px] rounded-full bg-white/50" style={{ animationDelay: `${i * 0.18}s` }} />
                       ))}
                     </span>
-                    {slow && <div className="mt-1.5 text-[11px] text-white/50">Malice AI ap chèche bon repons lan…</div>}
+                    {slow && <div className="mt-1.5 text-[11px] text-white/50">Cuenta AI ap chèche bon repons lan…</div>}
                   </div>
                 </div>
               )}
@@ -451,7 +451,7 @@ function AssistantWindow({ open, setOpen, onUnread }) {
                 <button onClick={() => human("")} className="flex shrink-0 items-center gap-1.5 rounded-full bg-brand/15 px-3 py-1.5 text-xs font-semibold text-brand-400">
                   <User size={13} /> Pale ak yon moun
                 </button>
-                <a href={whatsappLink("Bonjou Malice Store, mwen bezwen èd.")} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#25d366]/15 px-3 py-1.5 text-xs font-semibold text-[#25d366]">
+                <a href={whatsappLink("Bonjou Store Cuenta FF, mwen bezwen èd.")} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#25d366]/15 px-3 py-1.5 text-xs font-semibold text-[#25d366]">
                   <MessageCircle size={13} /> WhatsApp
                 </a>
               </div>
@@ -505,7 +505,7 @@ function AssistantWindow({ open, setOpen, onUnread }) {
                 </button>
               )}
             </div>
-            <p className="pt-1.5 text-center text-[10px] text-white/30">Malice AI ka fè erè. Pa janm bay modpas ou nan chat la.</p>
+            <p className="pt-1.5 text-center text-[10px] text-white/30">Cuenta AI ka fè erè. Pa janm bay modpas ou nan chat la.</p>
           </div>
         </div>
       </div>
@@ -552,7 +552,7 @@ export default function SupportFab() {
           {ASSISTANT_ENABLED &&
             option(
               <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-red-500 to-brand-600"><Sparkles size={20} /></span>,
-              "Malice AI",
+              "Cuenta AI",
               "Repons touswit, 24/24",
               openChat,
             )}
@@ -562,7 +562,7 @@ export default function SupportFab() {
               "WhatsApp",
               "Pale ak ekip la",
               null,
-              whatsappLink("Bonjou Malice Store, mwen bezwen èd."),
+              whatsappLink("Bonjou Store Cuenta FF, mwen bezwen èd."),
             )}
         </div>
       )}

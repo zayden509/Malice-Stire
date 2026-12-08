@@ -1,5 +1,5 @@
 // VÈSYON APÈSI: sit la mache san Firebase, ak kont egzanp. Tout done yo sere nan navigatè a
-// (localStorage), kidonk yo pa pataje ak lòt moun. Admin: admin@malice.store / admin123.
+// (localStorage), kidonk yo pa pataje ak lòt moun. Admin: admin@storecuenta.ff / admin123.
 // Menm fonksyon ak firebase.js (npm run build:preview).
 import { cleanBanners } from "../lib/banners.js";
 import heroicCover from "../assets/demo/heroic75-cover.jpg";
@@ -13,8 +13,8 @@ import {
 window.confirm = () => true;
 window.prompt = (_message, fallback = "") => fallback;
 
-export const DEMO_ADMIN = "admin@malice.store";
-const KEY = "malice-preview-v10";
+export const DEMO_ADMIN = "admin@storecuenta.ff";
+const KEY = "cuenta-preview-v2";
 const TAKEN = "Yon lòt moun fenk rezève kont sa a. Chwazi yon lòt kont.";
 const EXPIRED = "Tan rezèvasyon an fini e yon lòt moun pran kont lan. Chwazi yon lòt kont.";
 const USED_REF = "ID tranzaksyon sa a deja itilize. Tcheke l epi eseye ankò.";
@@ -47,7 +47,7 @@ function demoPhoto(k, hue) {
 <text x="70" y="110" font-family="Arial Black,Arial" font-size="26" fill="#fff" fill-opacity=".6">FOTO ${k + 1}</text>
 <text x="70" y="330" font-family="Arial Black,Arial" font-size="76" fill="#fff">${title}</text>
 <text x="72" y="390" font-family="Arial" font-weight="bold" font-size="34" fill="#fff" fill-opacity=".8">${sub}</text>
-<text x="70" y="520" font-family="Arial" font-size="22" fill="#fff" fill-opacity=".5">Foto egzanp · Malice Store</text></svg>`;
+<text x="70" y="520" font-family="Arial" font-size="22" fill="#fff" fill-opacity=".5">Foto egzanp · Store Cuenta FF</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
@@ -63,13 +63,13 @@ function seed() {
     reservedAt: null,
     createdAt: now - i * 3600_000,
   }));
-  // Kont egzanp ak vrè foto: kouvèti Malice + ekran pwofil la
+  // Kont egzanp ak vrè foto: kouvèti Store Cuenta FF + ekran pwofil la
   const heroic = {
     ...cleanAccount({
       title: "Heroic Nv.75 · Skin Cyber Ninja", level: 75, rank: "Heroic", diamonds: 6, region: "Ameriken", loginType: "Facebook",
       skins: "Skin Cyber Ninja, Emblèm Heroic 128, 14 339 like", price: 15600, oldPrice: 17000, featured: true, hot: true,
     }),
-    description: "Kont Nv.75, rang Heroic. Foto 1: kouvèti Malice Store. Foto 2: ekran pwofil la nan jwèt la.",
+    description: "Kont Nv.75, rang Heroic. Foto 1: kouvèti Store Cuenta FF. Foto 2: ekran pwofil la nan jwèt la.",
     id: "heroic75", status: STATUS.available, reservedBy: null, orderId: null, reservedAt: null, createdAt: now + 1000,
     images: [heroicCover, heroicProfile], autoCover: true, photoCount: 1,
   };
@@ -458,7 +458,7 @@ export async function askAssistant(messages, image) {
   if (/peye|moncash|natcash|peman/.test(q)) {
     return { reply: "💳 2 fason pou peye:\n1. **MonCash / NatCash**: voye kòb la sou nimewo ki sou paj peman an, epi mete ID tranzaksyon an ak yon foto resi a.\n2. **Wallet**: peye an yon klik ak balans ou.\n\nKont lan rezève pou ou pandan 30 minit pou w peye.", actions: [{ type: "page", page: "faq", label: "Wè tout kesyon yo" }] };
   }
-  return { reply: "Mwen se Malice AI (vèsyon apèsi) 🤖 Eseye: \"Mwen gen 5000 HTG\", \"Montre m kont Heroic yo\", \"Kòmand mwen\" oswa voye yon foto resi. Sou vrè sit la, se yon AI ki konprann nenpòt kesyon.", actions: [] };
+  return { reply: "Mwen se Cuenta AI (vèsyon apèsi) 🤖 Eseye: \"Mwen gen 5000 HTG\", \"Montre m kont Heroic yo\", \"Kòmand mwen\" oswa voye yon foto resi. Sou vrè sit la, se yon AI ki konprann nenpòt kesyon.", actions: [] };
 }
 
 // Apèsi: pa gen vrè AI; repons egzanp (sa AI a te li sou ekran pwofil Heroic Nv.75 la)

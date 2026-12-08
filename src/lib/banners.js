@@ -1,14 +1,14 @@
 // Afich yo ki vire nan gwo bànyè paj akèy la.
 // Admin nan ka chanje yo nan Panèl admin → Bànyè. Si li poko chanje yo, sit la montre afich sa yo.
-import newWeek from "../assets/banners/new-week.jpg";
-import storeOpen from "../assets/banners/store-open.jpg";
-import promo30 from "../assets/banners/promo-30.jpg";
+import brand from "../assets/banners/brand.jpg";
+import heroic from "../assets/banners/heroic.jpg";
+import howToBuy from "../assets/banners/kijan-achte.jpg";
 import { UserError } from "./shared.js";
 
 export const DEFAULT_BANNERS = [
-  { id: "new-week", image: newWeek },
-  { id: "store-open", image: storeOpen },
-  { id: "promo-30", image: promo30 },
+  { id: "brand", image: brand },
+  { id: "heroic", image: heroic },
+  { id: "kijan-achte", image: howToBuy },
 ];
 
 export const MAX_BANNERS = 6;

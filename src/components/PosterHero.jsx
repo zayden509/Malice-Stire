@@ -44,7 +44,7 @@ function Brand({ className = "" }) {
         <span className="chip bg-red-600 !text-[9px] text-white sm:!text-[11px]">KONT FREE FIRE</span>
       </div>
       <h1 className="mt-3 text-[22px] font-black leading-none tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl">
-        MALICE <span className="text-red-500">STORE</span>
+        STORE <span className="text-red-500">CUENTA FF</span>
       </h1>
       <p className="mt-2 max-w-sm text-[11px] leading-snug text-white/75 sm:mt-3 sm:text-sm lg:text-base">
         Kont Free Fire verifye. Peye ak MonCash, NatCash oswa Wallet ou. Chak kont vann yon sèl fwa.
@@ -96,7 +96,7 @@ export default function PosterHero() {
   };
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pt-5" aria-roledescription="carousel" aria-label="Pwomosyon Malice Store">
+    <section className="mx-auto max-w-6xl px-4 pt-5" aria-roledescription="carousel" aria-label="Pwomosyon Store Cuenta FF">
       <div
         className="relative isolate overflow-hidden rounded-3xl bg-[#07050a]"
         onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
@@ -159,7 +159,7 @@ export default function PosterHero() {
                     >
                       <img
                         src={b.image}
-                        alt={`Afich Malice Store ${k + 1}`}
+                        alt={`Afich Store Cuenta FF ${k + 1}`}
                         draggable="false"
                         className={`h-full w-full object-cover ${isActive ? "poster-zoom" : ""}`}
                       />
@@ -227,7 +227,7 @@ export default function PosterHero() {
       </div>
 
       <Modal open={!!zoom} onClose={() => setZoom(null)} title="Pwomosyon" wide>
-        {zoom && <img src={zoom} alt="Afich Malice Store" className="mx-auto max-h-[78vh] rounded-2xl" />}
+        {zoom && <img src={zoom} alt="Afich Store Cuenta FF" className="mx-auto max-h-[78vh] rounded-2xl" />}
       </Modal>
     </section>
   );
